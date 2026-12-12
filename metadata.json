@@ -1,0 +1,6 @@
+{
+  "name": "ระบบสำรวจผู้ร่วมเรียนรู้และ One Plan อ.สะเดา",
+  "description": "ระบบบันทึกข้อมูลแบบสำรวจผู้ร่วมเรียนรู้และสถานการณ์ครัวเรือน 7 ด้าน (One Plan) อำเภอสะเดา จังหวัดสงขลา พร้อมซิงค์ Google Sheets อัตโนมัติ โหมดออฟไลน์ ส่งออก Excel และพิมพ์รายงาน PDF",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

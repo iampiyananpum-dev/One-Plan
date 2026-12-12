@@ -1,0 +1,441 @@
+import {
+  ONE_PLAN_ASPECT_META,
+  SurveyRecord,
+  TARGET_GROUP_LABELS,
+} from '../types/survey';
+import { getAccessToken, clearAccessToken } from './googleAuth';
+import { SheetConnectionConfig } from './offlineStorage';
+
+const SHEET_TAB_SURVEYS = 'ข้อมูลผู้ร่วมเรียนรู้';
+const SHEET_TAB_ONEPLAN = 'OnePlan_7ด้าน';
+const SHEET_TAB_CHILDREN = 'สถานการณ์บุตรรายบุคคล';
+
+export function extractSpreadsheetId(input: string): string {
+  const trimmed = input.trim();
+  const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if (match && match[1]) return match[1];
+  return trimmed;
+}
+
+async function sheetsFetch(url: string, options: RequestInit = {}) {
+  const token = await getAccessToken();
+  if (!token) {
+    throw new Error('AUTH_REQUIRED');
+  }
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+  if (res.status === 401) {
+    clearAccessToken();
+    throw new Error('AUTH_EXPIRED');
+  }
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Google Sheets API Error (${res.status}): ${errBody}`);
+  }
+  return res.json();
+}
+
+export async function findExistingAppSpreadsheets(): Promise<
+  Array<{ id: string; name: string; modifiedTime: string }>
+> {
+  const query = encodeURIComponent(
+    "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false"
+  );
+  const data = await sheetsFetch(
+    `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=20`
+  );
+  return data.files || [];
+}
+
+export async function createDatabaseSpreadsheet(
+  title: string
+): Promise<SheetConnectionConfig> {
+  const payload = {
+    properties: {
+      title: title || 'ฐานข้อมูลสำรวจผู้ร่วมเรียนรู้_OnePlan_อ.สะเดา',
+      locale: 'th_TH',
+    },
+    sheets: [
+      { properties: { title: SHEET_TAB_SURVEYS, gridProperties: { frozenRowCount: 1 } } },
+      { properties: { title: SHEET_TAB_ONEPLAN, gridProperties: { frozenRowCount: 1 } } },
+      { properties: { title: SHEET_TAB_CHILDREN, gridProperties: { frozenRowCount: 1 } } },
+    ],
+  };
+
+  const created = await sheetsFetch(
+    'https://sheets.googleapis.com/v4/spreadsheets',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+
+  return {
+    spreadsheetId: created.spreadsheetId,
+    spreadsheetTitle: created.properties?.title || title,
+    spreadsheetUrl:
+      created.spreadsheetUrl ||
+      `https://docs.google.com/spreadsheets/d/${created.spreadsheetId}/edit`,
+    autoSyncConsent: true,
+    lastSyncedAt: new Date().toISOString(),
+  };
+}
+
+export async function verifyAndEnsureSpreadsheetTabs(
+  spreadsheetIdOrUrl: string
+): Promise<SheetConnectionConfig> {
+  const spreadsheetId = extractSpreadsheetId(spreadsheetIdOrUrl);
+  const meta = await sheetsFetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=properties.title,spreadsheetUrl,sheets.properties`
+  );
+
+  const existingTitles: string[] = (meta.sheets || []).map(
+    (s: { properties: { title: string } }) => s.properties.title
+  );
+
+  const neededTabs = [SHEET_TAB_SURVEYS, SHEET_TAB_ONEPLAN, SHEET_TAB_CHILDREN];
+  const requests = neededTabs
+    .filter((t) => !existingTitles.includes(t))
+    .map((title) => ({ addSheet: { properties: { title } } }));
+
+  if (requests.length > 0) {
+    await sheetsFetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ requests }),
+      }
+    );
+  }
+
+  return {
+    spreadsheetId,
+    spreadsheetTitle: meta.properties?.title || 'Google Sheet ฐานข้อมูล',
+    spreadsheetUrl:
+      meta.spreadsheetUrl ||
+      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`,
+    autoSyncConsent: true,
+  };
+}
+
+function buildSurveyRows(records: SurveyRecord[]): (string | number)[][] {
+  const header = [
+    'รหัสอ้างอิง (ID)',
+    'อัปเดตล่าสุด',
+    'หน่วยดำเนินการ',
+    'ประเภทกลุ่มเป้าหมาย',
+    'คำนำหน้า',
+    'ชื่อ-สกุล',
+    'เลขบัตรประชาชน/บัตรรัฐ',
+    'เพศ',
+    'วัน/เดือน/ปีเกิด (พ.ศ.)',
+    'อายุ (ปี)',
+    'ลักษณะผู้ร่วมเรียนรู้',
+    'ที่อยู่',
+    'ลักษณะที่อยู่อาศัย',
+    'เบอร์โทร',
+    'ระดับการศึกษา',
+    'สถานภาพสมรส',
+    'จำนวนสมาชิกครัวเรือน',
+    'ภาระพึ่งพิงในครัวเรือน',
+    'จำนวนบุตร',
+    'อาชีพหลัก',
+    'อาชีพเสริม',
+    'รายได้ผู้ร่วมเรียนรู้/เดือน',
+    'รายได้ผู้ร่วมเรียนรู้/ปี',
+    'รายจ่ายผู้ร่วมเรียนรู้/เดือน',
+    'รายจ่ายผู้ร่วมเรียนรู้/ปี',
+    'หนี้สินผู้ร่วมเรียนรู้',
+    'มีเงินออม',
+    'จำนวนเงินออม',
+    'รายได้ครัวเรือน/เดือน',
+    'รายได้ครัวเรือน/ปี',
+    'รายจ่ายครัวเรือน/เดือน',
+    'รายจ่ายครัวเรือน/ปี',
+    'หนี้สินรวมครัวเรือน',
+    'ความเปราะบาง (สูงสุด 3 ข้อ)',
+    'ระดับความพร้อม',
+    'อาชีพที่สนใจ',
+    'พี่เลี้ยง',
+    'ภาคีหน่วยงาน',
+    'ผู้สำรวจ',
+    'Raw_JSON',
+  ];
+
+  const rows = records.map((r) => {
+    const prefix = r.titlePrefix === 'อื่นๆ' ? r.customTitlePrefix : r.titlePrefix;
+    const addr = [
+      r.address.houseNo,
+      r.address.moo ? `หมู่ ${r.address.moo}` : '',
+      r.address.subDistrict ? `ต.${r.address.subDistrict}` : '',
+      r.address.district ? `อ.${r.address.district}` : '',
+      r.address.province ? `จ.${r.address.province}` : '',
+      r.address.postalCode,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const charLabel =
+      r.learnerCharacteristic === 'ผู้พิการ' && r.learnerDisabilityType
+        ? `ผู้พิการ (${r.learnerDisabilityType === 'อื่น ๆ' && r.learnerDisabilityOther ? r.learnerDisabilityOther : r.learnerDisabilityType})`
+        : r.learnerCharacteristicDetail
+          ? `${r.learnerCharacteristic} (${r.learnerCharacteristicDetail})`
+          : r.learnerCharacteristic || '';
+
+    const housingLabel =
+      r.housingType === 'อื่น ๆ' && r.housingTypeOther
+        ? `อื่น ๆ (${r.housingTypeOther})`
+        : r.housingType || '';
+
+    const dependentsLabel = r.hasDependents
+      ? `มี (${(r.dependentTypes || []).join(', ')})`
+      : 'ไม่มี';
+
+    return [
+      r.id,
+      r.updatedAt,
+      r.operationalUnit,
+      TARGET_GROUP_LABELS[r.targetGroup],
+      prefix,
+      r.fullName,
+      r.hasNationalId ? r.nationalId : `${r.govCardType}: ${r.nationalId}`,
+      r.gender,
+      r.birthDateUnknown ? 'ไม่ทราบ/จำไม่ได้' : r.birthDate,
+      r.age === '' ? '' : Number(r.age),
+      charLabel,
+      addr,
+      housingLabel,
+      r.phone,
+      r.educationLevel,
+      r.maritalStatus,
+      r.householdMemberCount,
+      dependentsLabel,
+      r.hasChildren ? r.children.length : 0,
+      r.hasMainOccupation ? r.mainOccupation : 'ไม่มี',
+      r.hasSecondaryOccupation ? r.secondaryOccupation : 'ไม่มี',
+      r.learnerMonthlyIncome,
+      r.learnerMonthlyIncome * 12,
+      r.learnerMonthlyExpense,
+      r.learnerMonthlyExpense * 12,
+      r.learnerDebt,
+      r.learnerHasSavings ? 'มี' : 'ไม่มี',
+      r.learnerSavingsAmount,
+      r.householdMonthlyIncome,
+      r.householdMonthlyIncome * 12,
+      r.householdMonthlyExpense,
+      r.householdMonthlyExpense * 12,
+      r.householdDebt,
+      r.vulnerabilities.join(', '),
+      r.readinessLevel,
+      `${r.interestedOccupationCategory}${r.interestedOccupationDetail ? `: ${r.interestedOccupationDetail}` : ''}`,
+      r.mentorName,
+      r.partnerAgency,
+      r.surveyedBy,
+      JSON.stringify({ ...r, syncStatus: 'synced' }),
+    ];
+  });
+
+  return [header, ...rows];
+}
+
+function buildOnePlanRows(records: SurveyRecord[]): (string | number)[][] {
+  const header = [
+    'รหัสอ้างอิง',
+    'ชื่อ-สกุล',
+    'อายุ (ปี)',
+    'พื้นที่ดำเนินงาน',
+    'เบอร์โทร',
+    'สมาชิกครอบครัว (คน)',
+    'ความพร้อม',
+    'ความเปราะบาง (3 ข้อ)',
+    'บริบทความเปราะบาง',
+    'ประเด็นที่',
+    'ชื่อประเด็น 7 ด้าน',
+    'สถานการณ์ปัจจุบัน',
+    'ความต้องการ / สิ่งที่ต้องพัฒนา',
+    'ภาคีที่ร่วมแก้ปัญหา',
+  ];
+
+  const rows: (string | number)[][] = [];
+  records.forEach((r) => {
+    ONE_PLAN_ASPECT_META.forEach((aspect) => {
+      const item = r.onePlan[aspect.key];
+      rows.push([
+        r.id,
+        r.fullName,
+        r.age === '' ? '' : Number(r.age),
+        r.operationalUnit,
+        r.phone,
+        r.householdMemberCount,
+        r.readinessLevel,
+        r.vulnerabilities.join(', '),
+        r.vulnerabilityNarrative,
+        aspect.number,
+        aspect.label,
+        item.currentSituation,
+        item.developmentNeed,
+        (item.partners || []).join(', '),
+      ]);
+    });
+  });
+
+  return [header, ...rows];
+}
+
+function buildChildrenRows(records: SurveyRecord[]): (string | number)[][] {
+  const header = [
+    'รหัสผู้ร่วมเรียนรู้',
+    'ผู้ปกครอง/ผู้ร่วมเรียนรู้',
+    'พื้นที่ดำเนินงาน',
+    'บุตรคนที่',
+    'เพศ',
+    'อายุ (ปี)',
+    'ช่วงวัย',
+    'สถานะการศึกษา',
+    'ระดับชั้น/รายละเอียด',
+    'สถานการณ์รายบุคคล',
+    'สิ่งที่ต้องการช่วยเหลือ',
+  ];
+
+  const rows: (string | number)[][] = [];
+  records.forEach((r) => {
+    r.children.forEach((child, idx) => {
+      rows.push([
+        r.id,
+        r.fullName,
+        r.operationalUnit,
+        idx + 1,
+        child.gender,
+        child.age === '' ? '' : Number(child.age),
+        child.ageGroup,
+        child.educationStatus,
+        child.educationLevelDetail,
+        child.situation,
+        child.needsSupport,
+      ]);
+    });
+  });
+
+  return [header, ...rows];
+}
+
+async function writeTabValues(
+  spreadsheetId: string,
+  tabName: string,
+  values: (string | number)[][]
+) {
+  const encodedTab = encodeURIComponent(`'${tabName}'`);
+  await sheetsFetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedTab}!A1:AZ:clear`,
+    { method: 'POST' }
+  );
+  await sheetsFetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedTab}!A1?valueInputOption=USER_ENTERED`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        range: `'${tabName}'!A1`,
+        majorDimension: 'ROWS',
+        values,
+      }),
+    }
+  );
+}
+
+/**
+ * ซิงค์แบบสองทางกับ Google Sheets (รวมข้อมูลจาก Sheet และเครื่อง โดยยึดเวลา updatedAt ล่าสุด)
+ */
+export async function syncSurveysWithGoogleSheet(
+  spreadsheetId: string,
+  localRecords: SurveyRecord[]
+): Promise<SurveyRecord[]> {
+  // 1. ตรวจสอบและสร้างแท็บที่จำเป็นหากยังไม่มี
+  await verifyAndEnsureSpreadsheetTabs(spreadsheetId);
+
+  // 2. อ่านข้อมูลเดิมจาก Google Sheet (คอลัมน์ Raw_JSON)
+  const encodedTab = encodeURIComponent(`'${SHEET_TAB_SURVEYS}'`);
+  const existingData = await sheetsFetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedTab}!A1:AZ`
+  );
+
+  const remoteRows: string[][] = existingData.values || [];
+  const remoteMap = new Map<string, SurveyRecord>();
+
+  if (remoteRows.length > 1) {
+    const header = remoteRows[0];
+    const jsonColIdx = header.indexOf('Raw_JSON');
+    for (let i = 1; i < remoteRows.length; i++) {
+      const row = remoteRows[i];
+      if (jsonColIdx >= 0 && row[jsonColIdx]) {
+        try {
+          const parsed = JSON.parse(row[jsonColIdx]) as SurveyRecord;
+          if (parsed && parsed.id) {
+            remoteMap.set(parsed.id, parsed);
+          }
+        } catch {
+          // ignore malformed json row
+        }
+      }
+    }
+  }
+
+  // 3. ผสานข้อมูล (Merge Local & Remote)
+  const mergedMap = new Map<string, SurveyRecord>(remoteMap);
+  const nowIso = new Date().toISOString();
+
+  localRecords.forEach((localRec) => {
+    const remoteRec = mergedMap.get(localRec.id);
+    if (localRec.deleted) {
+      // ลบออกจากฐานข้อมูล Sheet ด้วย
+      mergedMap.delete(localRec.id);
+      return;
+    }
+    if (!remoteRec) {
+      mergedMap.set(localRec.id, {
+        ...localRec,
+        syncStatus: 'synced',
+        lastSyncedAt: nowIso,
+        syncError: undefined,
+      });
+    } else {
+      const localTime = new Date(localRec.updatedAt).getTime();
+      const remoteTime = new Date(remoteRec.updatedAt).getTime();
+      const winner = localTime >= remoteTime ? localRec : remoteRec;
+      mergedMap.set(localRec.id, {
+        ...winner,
+        syncStatus: 'synced',
+        lastSyncedAt: nowIso,
+        syncError: undefined,
+      });
+    }
+  });
+
+  const finalActiveRecords = Array.from(mergedMap.values()).filter(
+    (r) => !r.deleted
+  );
+
+  // 4. เขียนข้อมูลล่าสุดลง Google Sheets ทั้ง 3 แท็บ
+  await writeTabValues(
+    spreadsheetId,
+    SHEET_TAB_SURVEYS,
+    buildSurveyRows(finalActiveRecords)
+  );
+  await writeTabValues(
+    spreadsheetId,
+    SHEET_TAB_ONEPLAN,
+    buildOnePlanRows(finalActiveRecords)
+  );
+  await writeTabValues(
+    spreadsheetId,
+    SHEET_TAB_CHILDREN,
+    buildChildrenRows(finalActiveRecords)
+  );
+
+  return finalActiveRecords;
+}

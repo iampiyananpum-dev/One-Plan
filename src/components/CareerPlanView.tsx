@@ -1,0 +1,1026 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BarChart3,
+  Briefcase,
+  CheckCircle2,
+  Download,
+  Edit3,
+  ExternalLink,
+  FileText,
+  Layers,
+  Printer,
+  Save,
+  Search,
+  Sparkles,
+  UserCheck,
+} from 'lucide-react';
+import {
+  CAREER_CAPITAL_GROUPS,
+  CAREER_DEVELOPMENT_NEED_GROUPS,
+  CAREER_OCCUPATION_GROUPS,
+  CareerPlanData,
+  CareerPlanPreset,
+  OPERATIONAL_UNITS,
+  OperationalUnit,
+  SurveyRecord,
+  normalizeCareerPlan,
+} from '../types/survey';
+import { CareerPlanEditor } from './CareerPlanEditor';
+import { exportCareerPlanToWord } from '../utils/wordExport';
+
+type CareerViewMode = 'individual' | 'analytics';
+
+interface CareerPlanViewProps {
+  records: SurveyRecord[];
+  initialSelectedRecordId?: string;
+  drillPreset?: CareerPlanPreset | null;
+  onSaveCareerPlan: (recordId: string, careerPlan: CareerPlanData) => Promise<void>;
+  onExportExcel: (filteredRecords: SurveyRecord[]) => void;
+}
+
+export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
+  records,
+  initialSelectedRecordId,
+  drillPreset = null,
+  onSaveCareerPlan,
+  onExportExcel,
+}) => {
+  const [mode, setMode] = useState<CareerViewMode>(
+    drillPreset?.mode || 'individual'
+  );
+  const [unitFilter, setUnitFilter] = useState<OperationalUnit | 'ทั้งหมด'>(
+    drillPreset?.unitFilter || 'ทั้งหมด'
+  );
+  const [searchText, setSearchText] = useState(drillPreset?.searchText || '');
+  const [selectedRecordId, setSelectedRecordId] = useState<string>(
+    initialSelectedRecordId || ''
+  );
+  const [analyticsDrillFilter, setAnalyticsDrillFilter] = useState<string>(
+    drillPreset?.categoryFilter || 'ALL'
+  );
+
+  useEffect(() => {
+    if (!drillPreset) return;
+    if (drillPreset.mode) setMode(drillPreset.mode);
+    setUnitFilter(drillPreset.unitFilter ?? 'ทั้งหมด');
+    setAnalyticsDrillFilter(drillPreset.categoryFilter ?? 'ALL');
+    setSearchText(drillPreset.searchText ?? '');
+  }, [drillPreset?.nonce]);
+
+  const [draftPlan, setDraftPlan] = useState<CareerPlanData>(() =>
+    normalizeCareerPlan(null)
+  );
+  const [dirty, setDirty] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveToast, setSaveToast] = useState('');
+  const [isExportingWord, setIsExportingWord] = useState(false);
+  const [printBlockedNotice, setPrintBlockedNotice] = useState(false);
+  const printTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (printTimerRef.current !== null) {
+        window.clearTimeout(printTimerRef.current);
+      }
+    };
+  }, []);
+
+  const activeRecords = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return records.filter((r) => {
+      if (r.deleted) return false;
+      if (unitFilter !== 'ทั้งหมด' && r.operationalUnit !== unitFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const cp = normalizeCareerPlan(r.careerPlan);
+      const haystack = [
+        r.fullName,
+        r.phone,
+        r.operationalUnit,
+        r.mainOccupation,
+        r.mentorName,
+        cp.businessGoalSummary,
+        ...cp.desiredOccupations.map((x) => `${x.category} ${x.item} ${x.detail}`),
+        ...cp.existingCapitals.map((x) => `${x.category} ${x.item} ${x.detail}`),
+        ...cp.developmentNeeds.map((x) => `${x.category} ${x.item} ${x.detail}`),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [records, unitFilter, searchText]);
+
+  // Jump to individual mode only when initialSelectedRecordId explicitly changes
+  useEffect(() => {
+    if (
+      initialSelectedRecordId &&
+      activeRecords.some((r) => r.id === initialSelectedRecordId)
+    ) {
+      setSelectedRecordId(initialSelectedRecordId);
+      setMode('individual');
+    }
+  }, [initialSelectedRecordId]);
+
+  // Keep selectedRecordId valid and pointing to an active record
+  useEffect(() => {
+    if (
+      activeRecords.length > 0 &&
+      (!selectedRecordId || !activeRecords.some((r) => r.id === selectedRecordId))
+    ) {
+      setSelectedRecordId(activeRecords[0].id);
+    }
+  }, [activeRecords, selectedRecordId]);
+
+  const selectedRecord = useMemo(
+    () => activeRecords.find((r) => r.id === selectedRecordId) || null,
+    [activeRecords, selectedRecordId]
+  );
+
+  // Sync draftPlan whenever switching selected household
+  useEffect(() => {
+    if (selectedRecord) {
+      setDraftPlan(normalizeCareerPlan(selectedRecord.careerPlan));
+      setDirty(false);
+      setSaveToast('');
+    }
+  }, [selectedRecord?.id]);
+
+  const handlePlanChange = (next: CareerPlanData) => {
+    setDraftPlan(next);
+    setDirty(true);
+    setSaveToast('');
+  };
+
+  const handleSave = async () => {
+    if (!selectedRecord || isSaving) return;
+    setIsSaving(true);
+    try {
+      await onSaveCareerPlan(selectedRecord.id, draftPlan);
+      setDirty(false);
+      setSaveToast('บันทึกแผนอาชีพและซิงค์ข้อมูลเรียบร้อยแล้ว');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handlePrint = () => {
+    setPrintBlockedNotice(false);
+    let didPrintStart = false;
+    const onBeforePrint = () => {
+      didPrintStart = true;
+      setPrintBlockedNotice(false);
+    };
+    window.addEventListener('beforeprint', onBeforePrint);
+    try {
+      window.print();
+    } catch {
+      if (window.self !== window.top) {
+        setPrintBlockedNotice(true);
+      }
+    }
+    if (printTimerRef.current !== null) {
+      window.clearTimeout(printTimerRef.current);
+    }
+    printTimerRef.current = window.setTimeout(() => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      if (!didPrintStart && window.self !== window.top) {
+        setPrintBlockedNotice(true);
+      }
+    }, 450);
+  };
+
+  const handleExportWord = async () => {
+    const targetRecords =
+      mode === 'individual' && selectedRecord
+        ? [
+            {
+              ...selectedRecord,
+              careerPlan: draftPlan,
+            },
+          ]
+        : activeRecords;
+    if (targetRecords.length === 0 || isExportingWord) return;
+    setIsExportingWord(true);
+    try {
+      await exportCareerPlanToWord(targetRecords);
+    } finally {
+      setIsExportingWord(false);
+    }
+  };
+
+  // Analytics calculations across filtered households
+  const analytics = useMemo(() => {
+    const plannedRecords = activeRecords.filter((r) => {
+      const cp = normalizeCareerPlan(r.careerPlan);
+      return (
+        cp.desiredOccupations.length > 0 ||
+        cp.existingCapitals.length > 0 ||
+        cp.developmentNeeds.length > 0
+      );
+    });
+
+    const occByGroup = CAREER_OCCUPATION_GROUPS.map((g) => ({
+      id: g.id,
+      title: g.title,
+      count: activeRecords.filter((r) =>
+        normalizeCareerPlan(r.careerPlan).desiredOccupations.some(
+          (x) => x.category === g.title
+        )
+      ).length,
+    })).sort((a, b) => b.count - a.count);
+
+    const capByGroup = CAREER_CAPITAL_GROUPS.map((g) => ({
+      id: g.id,
+      title: g.title,
+      count: activeRecords.filter((r) =>
+        normalizeCareerPlan(r.careerPlan).existingCapitals.some(
+          (x) => x.category === g.title
+        )
+      ).length,
+    })).sort((a, b) => b.count - a.count);
+
+    const needByGroup = CAREER_DEVELOPMENT_NEED_GROUPS.map((g) => ({
+      id: g.id,
+      title: g.title,
+      count: activeRecords.filter((r) =>
+        normalizeCareerPlan(r.careerPlan).developmentNeeds.some(
+          (x) => x.category === g.title
+        )
+      ).length,
+    })).sort((a, b) => b.count - a.count);
+
+    const topItemMap = new Map<string, number>();
+    activeRecords.forEach((r) => {
+      const cp = normalizeCareerPlan(r.careerPlan);
+      cp.desiredOccupations.forEach((x) => {
+        topItemMap.set(x.item, (topItemMap.get(x.item) || 0) + 1);
+      });
+    });
+    const topItems = Array.from(topItemMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+
+    const topNeedItemMap = new Map<string, number>();
+    activeRecords.forEach((r) => {
+      const cp = normalizeCareerPlan(r.careerPlan);
+      cp.developmentNeeds.forEach((x) => {
+        topNeedItemMap.set(x.item, (topNeedItemMap.get(x.item) || 0) + 1);
+      });
+    });
+    const topNeedItems = Array.from(topNeedItemMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+
+    return {
+      plannedCount: plannedRecords.length,
+      occByGroup,
+      capByGroup,
+      needByGroup,
+      topItems,
+      topNeedItems,
+      maxOccGroup: Math.max(...occByGroup.map((x) => x.count), 1),
+      maxCapGroup: Math.max(...capByGroup.map((x) => x.count), 1),
+      maxNeedGroup: Math.max(...needByGroup.map((x) => x.count), 1),
+    };
+  }, [activeRecords]);
+
+  const drillFilteredRecords = useMemo(() => {
+    if (analyticsDrillFilter === 'ALL') return activeRecords;
+    return activeRecords.filter((r) => {
+      const cp = normalizeCareerPlan(r.careerPlan);
+      return (
+        cp.desiredOccupations.some((x) => x.category === analyticsDrillFilter) ||
+        cp.existingCapitals.some((x) => x.category === analyticsDrillFilter) ||
+        cp.developmentNeeds.some((x) => x.category === analyticsDrillFilter)
+      );
+    });
+  }, [activeRecords, analyticsDrillFilter]);
+
+  const allCategoryTitles = useMemo(
+    () => [
+      ...CAREER_OCCUPATION_GROUPS.map((g) => g.title),
+      ...CAREER_CAPITAL_GROUPS.map((g) => g.title),
+      ...CAREER_DEVELOPMENT_NEED_GROUPS.map((g) => g.title),
+    ],
+    []
+  );
+
+  return (
+    <div className="space-y-5 print-container">
+      {/* Control Header */}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 no-print">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div>
+            <p className="text-xs text-slate-500">
+              วิเคราะห์ข้อมูลส่งเสริมและพัฒนาอาชีพ รายบุคคล / รายครัวเรือน · อำเภอสะเดา จังหวัดสงขลา
+            </p>
+            <h1 className="mt-0.5 text-xl font-bold text-slate-900">
+              แผนอาชีพ / แผนพัฒนาธุรกิจ (3 ส่วน)
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5">
+              <button
+                type="button"
+                onClick={() => setMode('individual')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'individual'
+                    ? 'bg-[#0D5C63] text-white'
+                    : 'text-slate-700 hover:bg-white'
+                }`}
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                จัดทำแผนรายบุคคล
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('analytics')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'analytics'
+                    ? 'bg-[#0D5C63] text-white'
+                    : 'text-slate-700 hover:bg-white'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                วิเคราะห์ภาพรวม ({analytics.plannedCount}/{activeRecords.length})
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onExportExcel(activeRecords)}
+              disabled={activeRecords.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            >
+              <Download className="h-4 w-4" />
+              ส่งออก Excel
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportWord}
+              disabled={
+                (mode === 'individual' ? !selectedRecord : activeRecords.length === 0) ||
+                isExportingWord
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            >
+              <FileText className="h-4 w-4" />
+              {isExportingWord ? 'กำลังสร้างไฟล์ Word...' : 'ส่งออก Word (.docx)'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrint}
+              disabled={activeRecords.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            >
+              <Printer className="h-4 w-4" />
+              พิมพ์ PDF
+            </button>
+          </div>
+        </div>
+
+        {/* Search & Filter Strip */}
+        <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+          <div className="relative min-w-56 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="ค้นหาชื่อผู้ร่วมเรียนรู้ อาชีพ ทุนเดิม หรือสิ่งที่ต้องการพัฒนา..."
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0D5C63] focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={unitFilter}
+            onChange={(e) =>
+              setUnitFilter(e.target.value as OperationalUnit | 'ทั้งหมด')
+            }
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+          >
+            <option value="ทั้งหมด">ทุกพื้นที่ใน อ.สะเดา</option>
+            {OPERATIONAL_UNITS.map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
+
+          {mode === 'individual' && (
+            <select
+              value={selectedRecordId}
+              onChange={(e) => setSelectedRecordId(e.target.value)}
+              className="min-w-64 max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-[#0D5C63] focus:outline-none"
+            >
+              {activeRecords.length === 0 ? (
+                <option value="">ยังไม่มีข้อมูลแบบสำรวจ</option>
+              ) : (
+                activeRecords.map((r) => {
+                  const cp = normalizeCareerPlan(r.careerPlan);
+                  const count =
+                    cp.desiredOccupations.length +
+                    cp.existingCapitals.length +
+                    cp.developmentNeeds.length;
+                  return (
+                    <option key={r.id} value={r.id}>
+                      {r.fullName || '(ไม่ระบุชื่อ)'} · {r.operationalUnit} (
+                      {count > 0 ? `กรอกแล้ว ${count} ข้อ` : 'ยังไม่กรอกแผนอาชีพ'})
+                    </option>
+                  );
+                })
+              )}
+            </select>
+          )}
+        </div>
+      </div>
+
+      {printBlockedNotice && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 no-print">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-bold">
+                หน้าต่างพรีวิวในโหมดแก้ไขจำกัดคำสั่งพิมพ์ของเบราว์เซอร์ (Iframe Sandbox)
+              </p>
+              <p className="mt-0.5 text-amber-900">
+                สามารถกดเปิดแอปในแท็บเบราว์เซอร์ใหม่โดยตรงเพื่อสั่งพิมพ์ PDF หรือดาวน์โหลดเป็นไฟล์ Word (.docx) เพื่อส่งต่อ/แก้ไข/พิมพ์ได้ทันที
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={typeof window !== 'undefined' ? window.location.href : '#'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#0D5C63] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#094349]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              เปิดแท็บใหม่เพื่อพิมพ์ PDF
+            </a>
+            <button
+              type="button"
+              onClick={handleExportWord}
+              className="whitespace-nowrap rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 cursor-pointer"
+            >
+              ดาวน์โหลด Word (.docx)
+            </button>
+            <button
+              type="button"
+              onClick={() => setPrintBlockedNotice(false)}
+              className="whitespace-nowrap rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 cursor-pointer"
+            >
+              ปิดแจ้งเตือน
+            </button>
+          </div>
+        </div>
+      )}
+
+      {activeRecords.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+          ยังไม่มีข้อมูลผู้ร่วมเรียนรู้ในเงื่อนไขที่เลือก กรุณาบันทึกแบบสำรวจครัวเรือนก่อน
+        </div>
+      ) : mode === 'individual' && selectedRecord ? (
+        <div className="space-y-5">
+          {/* Individual Learner Context Card + Save Button */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <div className="text-xs font-semibold text-[#0D5C63]">
+                  ข้อมูลพื้นฐานประกอบการวิเคราะห์แผนอาชีพ · {selectedRecord.operationalUnit}
+                </div>
+                <h2 className="mt-1 text-lg font-bold text-slate-900">
+                  {selectedRecord.titlePrefix === 'อื่นๆ'
+                    ? selectedRecord.customTitlePrefix
+                    : selectedRecord.titlePrefix}{' '}
+                  {selectedRecord.fullName || '(ยังไม่ระบุชื่อ)'}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
+                  <span>
+                    อายุ:{' '}
+                    <strong className="text-slate-900">
+                      {selectedRecord.age !== '' ? `${selectedRecord.age} ปี` : '-'}
+                    </strong>
+                  </span>
+                  <span>
+                    เบอร์โทร:{' '}
+                    <strong className="text-slate-900">
+                      {selectedRecord.phone || '-'}
+                    </strong>
+                  </span>
+                  <span>
+                    อาชีพหลัก:{' '}
+                    <strong className="text-slate-900">
+                      {selectedRecord.hasMainOccupation
+                        ? selectedRecord.mainOccupation ||
+                          selectedRecord.mainOccupationCategory
+                        : 'ไม่มี'}
+                    </strong>
+                  </span>
+                  <span>
+                    รายได้ผู้ร่วมเรียนรู้:{' '}
+                    <strong className="text-slate-900">
+                      {selectedRecord.learnerMonthlyIncome.toLocaleString()} บ./ด.
+                    </strong>
+                  </span>
+                  <span>
+                    สมาชิกครอบครัว:{' '}
+                    <strong className="text-slate-900">
+                      {selectedRecord.householdMemberCount} คน
+                    </strong>
+                  </span>
+                  <span>
+                    ระดับความพร้อม:{' '}
+                    <strong className="text-[#0D5C63]">
+                      กลุ่ม{selectedRecord.readinessLevel}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 no-print">
+                {dirty && (
+                  <span className="text-xs font-semibold text-amber-700">
+                    มีการแก้ไขที่ยังไม่บันทึก
+                  </span>
+                )}
+                {saveToast && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {saveToast}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#094349] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                >
+                  <Save className="h-4 w-4" />
+                  {isSaving ? 'กำลังบันทึก...' : 'บันทึกแผนพัฒนาอาชีพ'}
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive 3-Part Editor (Hidden on print; replaced cleanly by formal print sheet below) */}
+            <div className="mt-4 no-print">
+              <CareerPlanEditor value={draftPlan} onChange={handlePlanChange} />
+            </div>
+
+            {/* Bottom Sticky Save Bar */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 no-print">
+              <div className="text-xs text-slate-600 tabular-nums">
+                สรุปแผนของ{' '}
+                <strong className="text-slate-900">
+                  {selectedRecord.fullName || '(ไม่ระบุชื่อ)'}
+                </strong>
+                : อาชีพ {draftPlan.desiredOccupations.length} ข้อ · ทุนเดิม{' '}
+                {draftPlan.existingCapitals.length} ข้อ · ความต้องการพัฒนา{' '}
+                {draftPlan.developmentNeeds.length} ข้อ
+              </div>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-5 py-2 text-sm font-semibold text-white hover:bg-[#094349] disabled:opacity-60 cursor-pointer"
+              >
+                <Save className="h-4 w-4" />
+                {isSaving ? 'กำลังบันทึก...' : 'บันทึกแผนพัฒนาอาชีพ'}
+              </button>
+            </div>
+          </div>
+
+          {/* Print-Only Formal Summary Sheet for Individual Mode */}
+          <div className="hidden print:block space-y-4">
+            <div className="border-b-2 border-slate-800 pb-2">
+              <h2 className="text-lg font-bold">
+                แบบวิเคราะห์และจัดทำแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน
+              </h2>
+              <p className="text-xs text-slate-700">
+                ผู้ร่วมเรียนรู้: {selectedRecord.fullName || '-'} · พื้นที่:{' '}
+                {selectedRecord.operationalUnit} อ.สะเดา จ.สงขลา · โทร:{' '}
+                {selectedRecord.phone || '-'}
+              </p>
+            </div>
+
+            {[
+              {
+                title: 'ส่วนที่ 1. อาชีพสำหรับการพัฒนาและสร้างรายได้',
+                items: draftPlan.desiredOccupations,
+              },
+              {
+                title: 'ส่วนที่ 2. ทุนหรือทรัพยากรที่มีอยู่เดิม',
+                items: draftPlan.existingCapitals,
+              },
+              {
+                title: 'ส่วนที่ 3. ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้',
+                items: draftPlan.developmentNeeds,
+              },
+            ].map((sec) => (
+              <div key={sec.title} className="border border-slate-700 p-3">
+                <h3 className="text-sm font-bold">{sec.title}</h3>
+                {sec.items.length === 0 ? (
+                  <p className="mt-1 text-xs text-slate-500">- ไม่ได้เลือก -</p>
+                ) : (
+                  <ul className="mt-1.5 space-y-1 text-xs">
+                    {sec.items.map((x) => (
+                      <li key={x.id}>
+                        • <strong>{x.item}</strong> ({x.category})
+                        {x.detail ? ` — รายละเอียด: ${x.detail}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+
+            {draftPlan.businessGoalSummary && (
+              <div className="border border-slate-700 p-3 text-xs">
+                <p className="font-bold">สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจ:</p>
+                <p className="mt-1 whitespace-pre-line">
+                  {draftPlan.businessGoalSummary}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Mode B: Analytics & Household Matrix */
+        <div className="space-y-5">
+          {/* Top KPI Row */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">
+                ครัวเรือนที่จัดทำแผนอาชีพแล้ว
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#0D5C63] tabular-nums">
+                {analytics.plannedCount}{' '}
+                <span className="font-sans text-sm font-medium text-slate-500">
+                  / {activeRecords.length} ราย
+                </span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">
+                กลุ่มอาชีพที่ต้องการมากที่สุด
+              </p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">
+                {analytics.occByGroup[0]?.count > 0
+                  ? analytics.occByGroup[0].title
+                  : '- ยังไม่มีข้อมูล -'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                {analytics.occByGroup[0]?.count || 0} ครัวเรือน
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">
+                ทุน/ทรัพยากรเดิมที่พบมากที่สุด
+              </p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">
+                {analytics.capByGroup[0]?.count > 0
+                  ? analytics.capByGroup[0].title
+                  : '- ยังไม่มีข้อมูล -'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                {analytics.capByGroup[0]?.count || 0} ครัวเรือน
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">
+                ความต้องการพัฒนาอาชีพอันดับ 1
+              </p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">
+                {analytics.needByGroup[0]?.count > 0
+                  ? analytics.needByGroup[0].title
+                  : '- ยังไม่มีข้อมูล -'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                {analytics.needByGroup[0]?.count || 0} ครัวเรือน
+              </p>
+            </div>
+          </div>
+
+          {/* 3-Column Group Analysis */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            {/* Part 1 Analytics */}
+            <section className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <Briefcase className="h-4 w-4 text-[#0D5C63]" />
+                  ส่วนที่ 1: กลุ่มอาชีพที่ต้องการ (9 กลุ่ม)
+                </h2>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {analytics.occByGroup.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() =>
+                      setAnalyticsDrillFilter((prev) =>
+                        prev === g.title ? 'ALL' : g.title
+                      )
+                    }
+                    className={`w-full text-left rounded-lg p-1.5 transition-colors cursor-pointer ${
+                      analyticsDrillFilter === g.title
+                        ? 'bg-teal-50 ring-1 ring-[#0D5C63]'
+                        : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="truncate font-medium text-slate-700">
+                        {g.title}
+                      </span>
+                      <span className="ml-2 shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                        {g.count}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full bg-[#0D5C63]"
+                        style={{
+                          width: `${g.count === 0 ? 0 : Math.max(6, Math.round((g.count / analytics.maxOccGroup) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Part 2 Analytics */}
+            <section className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <Layers className="h-4 w-4 text-emerald-700" />
+                  ส่วนที่ 2: ทุนและทรัพยากรเดิม (6 ด้าน)
+                </h2>
+              </div>
+              <div className="mt-3 space-y-3">
+                {analytics.capByGroup.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() =>
+                      setAnalyticsDrillFilter((prev) =>
+                        prev === g.title ? 'ALL' : g.title
+                      )
+                    }
+                    className={`w-full text-left rounded-lg p-1.5 transition-colors cursor-pointer ${
+                      analyticsDrillFilter === g.title
+                        ? 'bg-emerald-50 ring-1 ring-emerald-700'
+                        : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="truncate font-medium text-slate-700">
+                        {g.title}
+                      </span>
+                      <span className="ml-2 shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                        {g.count}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full bg-emerald-600"
+                        style={{
+                          width: `${g.count === 0 ? 0 : Math.max(6, Math.round((g.count / analytics.maxCapGroup) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {analytics.topItems.length > 0 && (
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-bold text-slate-800">
+                    อาชีพย่อยที่ได้รับความสนใจสูงสุด
+                  </p>
+                  <div className="mt-1.5 space-y-1 text-xs text-slate-600">
+                    {analytics.topItems.map(([label, cnt]) => (
+                      <div key={label} className="flex justify-between gap-2">
+                        <span className="truncate">• {label}</span>
+                        <span className="font-mono font-semibold text-slate-900 tabular-nums shrink-0">
+                          {cnt} ราย
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Part 3 Analytics */}
+            <section className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <Sparkles className="h-4 w-4 text-sky-700" />
+                  ส่วนที่ 3: สิ่งที่ต้องการพัฒนา (6 ด้าน)
+                </h2>
+              </div>
+              <div className="mt-3 space-y-3">
+                {analytics.needByGroup.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() =>
+                      setAnalyticsDrillFilter((prev) =>
+                        prev === g.title ? 'ALL' : g.title
+                      )
+                    }
+                    className={`w-full text-left rounded-lg p-1.5 transition-colors cursor-pointer ${
+                      analyticsDrillFilter === g.title
+                        ? 'bg-sky-50 ring-1 ring-sky-700'
+                        : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="truncate font-medium text-slate-700">
+                        {g.title}
+                      </span>
+                      <span className="ml-2 shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                        {g.count}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full bg-sky-600"
+                        style={{
+                          width: `${g.count === 0 ? 0 : Math.max(6, Math.round((g.count / analytics.maxNeedGroup) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {analytics.topNeedItems.length > 0 && (
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-bold text-slate-800">
+                    ประเด็นสนับสนุนที่ต้องการมากที่สุด
+                  </p>
+                  <div className="mt-1.5 space-y-1 text-xs text-slate-600">
+                    {analytics.topNeedItems.map(([label, cnt]) => (
+                      <div key={label} className="flex justify-between gap-2">
+                        <span className="truncate">• {label}</span>
+                        <span className="font-mono font-semibold text-slate-900 tabular-nums shrink-0">
+                          {cnt} ราย
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Drill-down Table */}
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  ตารางสรุปแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคลและครัวเรือน ({drillFilteredRecords.length} รายการ)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  คลิกหมวดหมู่ด้านบนหรือเลือกตัวกรองเพื่อดูเฉพาะกลุ่มเป้าหมายที่ตรงกัน
+                </p>
+              </div>
+              <div className="flex items-center gap-2 no-print">
+                <select
+                  value={analyticsDrillFilter}
+                  onChange={(e) => setAnalyticsDrillFilter(e.target.value)}
+                  className="max-w-72 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+                >
+                  <option value="ALL">แสดงทุกหมวดหมู่</option>
+                  {allCategoryTitles.map((title) => (
+                    <option key={title} value={title}>
+                      {title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
+                  <tr>
+                    <th className="w-[18%] px-4 py-3 font-semibold">ผู้ร่วมเรียนรู้ / พื้นที่</th>
+                    <th className="w-[26%] px-3 py-3 font-semibold">
+                      1. อาชีพสำหรับการพัฒนาและสร้างรายได้
+                    </th>
+                    <th className="w-[24%] px-3 py-3 font-semibold">
+                      2. ทุนหรือทรัพยากรที่มีอยู่เดิม
+                    </th>
+                    <th className="w-[24%] px-3 py-3 font-semibold">
+                      3. ความต้องการพัฒนาอาชีพ
+                    </th>
+                    <th className="w-[8%] px-3 py-3 text-right font-semibold no-print">
+                      จัดการ
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 align-top">
+                  {drillFilteredRecords.map((rec) => {
+                    const cp = normalizeCareerPlan(rec.careerPlan);
+                    const prefix =
+                      rec.titlePrefix === 'อื่นๆ'
+                        ? rec.customTitlePrefix
+                        : rec.titlePrefix;
+                    return (
+                      <tr key={rec.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-slate-900">
+                            {prefix} {rec.fullName || '(ไม่ระบุชื่อ)'}
+                          </div>
+                          <div className="mt-0.5 text-slate-500">
+                            {rec.operationalUnit} · {rec.phone || 'ไม่มีเบอร์'}
+                          </div>
+                          <div className="mt-1 text-[11px] text-slate-600 tabular-nums">
+                            รายได้ปัจจุบัน: {rec.learnerMonthlyIncome.toLocaleString()} บ./ด.
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          {cp.desiredOccupations.length === 0 ? (
+                            <span className="text-slate-400">- ยังไม่ระบุ -</span>
+                          ) : (
+                            <ul className="space-y-1 text-slate-700">
+                              {cp.desiredOccupations.map((x) => (
+                                <li key={x.id}>
+                                  • <strong className="text-slate-900">{x.item}</strong>
+                                  {x.detail ? (
+                                    <span className="text-slate-600"> ({x.detail})</span>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
+                          {cp.existingCapitals.length === 0 ? (
+                            <span className="text-slate-400">- ยังไม่ระบุ -</span>
+                          ) : (
+                            <ul className="space-y-1 text-slate-700">
+                              {cp.existingCapitals.map((x) => (
+                                <li key={x.id}>
+                                  • <strong className="text-slate-900">{x.item}</strong>
+                                  {x.detail ? (
+                                    <span className="text-slate-600"> ({x.detail})</span>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
+                          {cp.developmentNeeds.length === 0 ? (
+                            <span className="text-slate-400">- ยังไม่ระบุ -</span>
+                          ) : (
+                            <ul className="space-y-1 text-slate-700">
+                              {cp.developmentNeeds.map((x) => (
+                                <li key={x.id}>
+                                  • <strong className="text-slate-900">{x.item}</strong>
+                                  {x.detail ? (
+                                    <span className="text-slate-600"> ({x.detail})</span>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {cp.businessGoalSummary && (
+                            <p className="mt-1.5 border-t border-slate-100 pt-1 text-[11px] text-[#0D5C63]">
+                              เป้าหมาย: {cp.businessGoalSummary}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-right no-print">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedRecordId(rec.id);
+                              setMode('individual');
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#0D5C63] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0D5C63] hover:bg-teal-50 whitespace-nowrap cursor-pointer"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            จัดทำแผน
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

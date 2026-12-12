@@ -1,0 +1,151 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidProfile(p) {
+      return p is map && p.keys().size() == 20
+        && p.titlePrefix in ['นาย', 'นาง', 'นางสาว', 'อื่นๆ']
+        && p.gender in ['ชาย', 'หญิง', 'ไม่ระบุ']
+        && p.nationalId is string && p.nationalId.size() <= 20
+        && p.phone is string && p.phone.size() <= 30
+        && (p.age is number || p.age == '')
+        && p.address is map && p.address.keys().size() == 8
+        && p.emergencyContact is map && p.emergencyContact.keys().size() == 4;
+    }
+
+    function isValidHousehold(h) {
+      return h is map && h.keys().size() == 27
+        && h.children is list && h.children.size() <= 30
+        && h.householdMemberCount is number && h.householdMemberCount >= 1
+        && h.learnerMonthlyIncome is number && h.learnerMonthlyIncome >= 0
+        && h.householdMonthlyIncome is number && h.householdMonthlyIncome >= 0
+        && h.aidTypes is list && h.aidTypes.size() <= 20
+        && h.dependentTypes is list && h.dependentTypes.size() <= 10;
+    }
+
+    function isValidAspect(a) {
+      return a is map && a.keys().size() == 3 && a.partners is list && a.partners.size() <= 30;
+    }
+
+    function isValidOnePlan(plan) {
+      return plan is map && plan.keys().size() == 7
+        && isValidAspect(plan.finance)
+        && isValidAspect(plan.health)
+        && isValidAspect(plan.education)
+        && isValidAspect(plan.housing)
+        && isValidAspect(plan.welfare)
+        && isValidAspect(plan.occupationIncome)
+        && isValidAspect(plan.communitySocial);
+    }
+
+    function isValidSupport(s) {
+      return s is map && s.keys().size() == 7
+        && s.surveyedBy is string && s.surveyedBy.size() <= 150
+        && s.vulnerabilityNarrative is string && s.vulnerabilityNarrative.size() <= 2000
+        && s.careerDevelopmentNeeds is list && s.careerDevelopmentNeeds.size() <= 10
+        && s.mentorName is string && s.mentorName.size() <= 150
+        && s.partnerAgency is string && s.partnerAgency.size() <= 1000;
+    }
+
+    function isValidCareerPlan(c) {
+      return c is map && c.keys().size() == 4
+        && c.desiredOccupations is list && c.desiredOccupations.size() <= 60
+        && c.existingCapitals is list && c.existingCapitals.size() <= 40
+        && c.developmentNeeds is list && c.developmentNeeds.size() <= 45
+        && c.businessGoalSummary is string && c.businessGoalSummary.size() <= 2000;
+    }
+
+    function isValidSurvey(data) {
+      return data.keys().hasOnly([
+          'id', 'workspaceId', 'createdAt', 'updatedAt',
+          'createdByUid', 'createdByEmail', 'updatedByUid', 'updatedByEmail',
+          'deleted', 'syncStatus', 'lastSyncedAt', 'syncError',
+          'operationalUnit', 'targetGroup', 'fullName', 'readinessLevel',
+          'vulnerabilities', 'profile', 'household', 'onePlan', 'support', 'careerPlan',
+          'hasHouseholdLink', 'linkedLearnerId', 'householdLinkRelation'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.workspaceId == 'sadao-oneplan-2569'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.createdByUid is string && data.createdByUid.size() <= 128
+        && data.createdByEmail is string && data.createdByEmail.size() <= 150
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128
+        && data.updatedByEmail is string && data.updatedByEmail.size() <= 150
+        && data.deleted is bool
+        && data.syncStatus in ['synced', 'pending', 'local_only', 'error']
+        && (!('lastSyncedAt' in data) || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64))
+        && (!('syncError' in data) || (data.syncError is string && data.syncError.size() <= 500))
+        && data.operationalUnit in ['ทม.ปาดังเบซาร์', 'ทม.สะเดา', 'อบต.ปริก', 'อบต.สำนักแต้ว']
+        && data.targetGroup in ['general_underprivileged', 'eef_scholarship_household']
+        && data.fullName is string && data.fullName.size() <= 150
+        && data.readinessLevel in ['ไม่พร้อม', 'พร้อม', 'ยกระดับ']
+        && data.vulnerabilities is list && data.vulnerabilities.size() <= 3 && (data.vulnerabilities.size() == 0 || data.vulnerabilities[0] is string)
+        && isValidProfile(data.profile)
+        && isValidHousehold(data.household)
+        && isValidOnePlan(data.onePlan)
+        && isValidSupport(data.support)
+        && (!('careerPlan' in data) || isValidCareerPlan(data.careerPlan))
+        && (!('hasHouseholdLink' in data) || data.hasHouseholdLink is bool)
+        && (!('linkedLearnerId' in data) || (data.linkedLearnerId is string && data.linkedLearnerId.size() <= 128))
+        && (!('householdLinkRelation' in data) || (data.householdLinkRelation is string && data.householdLinkRelation.size() <= 60));
+    }
+
+    function isImmutableSurveyFieldsUnchanged(data, old) {
+      return data.id == old.id
+        && data.workspaceId == old.workspaceId
+        && data.createdByUid == old.createdByUid
+        && data.createdByEmail == old.createdByEmail
+        && data.createdAt == old.createdAt;
+    }
+
+    function isEditSurveyAction(data, old) {
+      return isImmutableSurveyFieldsUnchanged(data, old)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt == request.time
+        && data.diff(old).affectedKeys().hasOnly([
+          'updatedAt', 'updatedByUid', 'updatedByEmail', 'deleted',
+          'syncStatus', 'lastSyncedAt', 'syncError',
+          'operationalUnit', 'targetGroup', 'fullName', 'readinessLevel',
+          'vulnerabilities', 'profile', 'household', 'onePlan', 'support', 'careerPlan',
+          'hasHouseholdLink', 'linkedLearnerId', 'householdLinkRelation'
+        ]);
+    }
+
+    match /surveys/{surveyId} {
+      allow get: if isVerifiedSignedIn()
+        && isValidId(surveyId)
+        && (resource == null || resource.data.workspaceId == 'sadao-oneplan-2569');
+      allow list: if isVerifiedSignedIn() && resource.data.workspaceId == 'sadao-oneplan-2569';
+      allow create: if isVerifiedSignedIn()
+        && isValidId(surveyId)
+        && isValidSurvey(request.resource.data)
+        && request.resource.data.id == surveyId
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(surveyId)
+        && isValidSurvey(request.resource.data)
+        && isEditSurveyAction(request.resource.data, resource.data);
+      allow delete: if isVerifiedSignedIn()
+        && isValidId(surveyId)
+        && resource.data.workspaceId == 'sadao-oneplan-2569';
+    }
+  }
+}

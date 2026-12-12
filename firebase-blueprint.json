@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "SurveyProfile": {
+      "title": "SurveyProfile",
+      "description": "Learner personal, address, emergency contact, housing, and characteristic details",
+      "type": "object",
+      "properties": {
+        "titlePrefix": { "type": "string", "enum": ["นาย", "นาง", "นางสาว", "อื่นๆ"], "maxLength": 20 },
+        "customTitlePrefix": { "type": "string", "maxLength": 40 },
+        "hasNationalId": { "type": "boolean" },
+        "nationalId": { "type": "string", "maxLength": 20 },
+        "govCardType": { "type": "string", "maxLength": 100 },
+        "gender": { "type": "string", "enum": ["ชาย", "หญิง", "ไม่ระบุ"], "maxLength": 20 },
+        "birthDateUnknown": { "type": "boolean" },
+        "birthDate": { "type": "string", "maxLength": 20 },
+        "age": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 30 },
+        "educationLevel": { "type": "string", "maxLength": 80 },
+        "maritalStatus": { "type": "string", "maxLength": 50 },
+        "address": { "type": "object" },
+        "emergencyContact": { "type": "object" },
+        "housingType": { "type": "string", "maxLength": 120 },
+        "housingTypeOther": { "type": "string", "maxLength": 200 },
+        "learnerCharacteristic": { "type": "string", "maxLength": 120 },
+        "learnerDisabilityType": { "type": "string", "maxLength": 80 },
+        "learnerDisabilityOther": { "type": "string", "maxLength": 150 },
+        "learnerCharacteristicDetail": { "type": "string", "maxLength": 300 }
+      },
+      "required": [
+        "titlePrefix", "customTitlePrefix", "hasNationalId", "nationalId",
+        "govCardType", "gender", "birthDateUnknown", "birthDate", "age",
+        "phone", "educationLevel", "maritalStatus", "address", "emergencyContact",
+        "housingType", "housingTypeOther", "learnerCharacteristic",
+        "learnerDisabilityType", "learnerDisabilityOther", "learnerCharacteristicDetail"
+      ]
+    },
+    "SurveyHousehold": {
+      "title": "SurveyHousehold",
+      "description": "Children, occupation, learner/household finances, 2569 aid, and dependency burdens",
+      "type": "object",
+      "properties": {
+        "hasChildren": { "type": "boolean" },
+        "children": { "type": "array" },
+        "householdMemberCount": { "type": "number" },
+        "hasMainOccupation": { "type": "boolean" },
+        "mainOccupation": { "type": "string", "maxLength": 150 },
+        "mainOccupationCategory": { "type": "string", "maxLength": 40 },
+        "hasSecondaryOccupation": { "type": "boolean" },
+        "secondaryOccupation": { "type": "string", "maxLength": 150 },
+        "learnerMonthlyIncome": { "type": "number" },
+        "learnerIncomeSourceDetail": { "type": "string", "maxLength": 300 },
+        "learnerMonthlyExpense": { "type": "number" },
+        "learnerExpenseDetail": { "type": "string", "maxLength": 300 },
+        "learnerDebt": { "type": "number" },
+        "learnerDebtDetail": { "type": "string", "maxLength": 300 },
+        "learnerHasSavings": { "type": "boolean" },
+        "learnerSavingsAmount": { "type": "number" },
+        "householdMonthlyIncome": { "type": "number" },
+        "householdIncomeSourceDetail": { "type": "string", "maxLength": 300 },
+        "householdMonthlyExpense": { "type": "number" },
+        "householdExpenseDetail": { "type": "string", "maxLength": 300 },
+        "householdDebt": { "type": "number" },
+        "householdDebtDetail": { "type": "string", "maxLength": 300 },
+        "receivedAid2569": { "type": "boolean" },
+        "aidTypes": { "type": "array" },
+        "aidOther": { "type": "string", "maxLength": 300 },
+        "hasDependents": { "type": "boolean" },
+        "dependentTypes": { "type": "array" }
+      },
+      "required": [
+        "hasChildren", "children", "householdMemberCount",
+        "hasMainOccupation", "mainOccupation", "mainOccupationCategory",
+        "hasSecondaryOccupation", "secondaryOccupation",
+        "learnerMonthlyIncome", "learnerIncomeSourceDetail",
+        "learnerMonthlyExpense", "learnerExpenseDetail",
+        "learnerDebt", "learnerDebtDetail", "learnerHasSavings", "learnerSavingsAmount",
+        "householdMonthlyIncome", "householdIncomeSourceDetail",
+        "householdMonthlyExpense", "householdExpenseDetail",
+        "householdDebt", "householdDebtDetail",
+        "receivedAid2569", "aidTypes", "aidOther",
+        "hasDependents", "dependentTypes"
+      ]
+    },
+    "SurveySupport": {
+      "title": "SurveySupport",
+      "description": "Narrative context, career interests, mentor, partner agencies, and surveyor",
+      "type": "object",
+      "properties": {
+        "surveyedBy": { "type": "string", "maxLength": 150 },
+        "vulnerabilityNarrative": { "type": "string", "maxLength": 2000 },
+        "interestedOccupationCategory": { "type": "string", "maxLength": 40 },
+        "interestedOccupationDetail": { "type": "string", "maxLength": 300 },
+        "careerDevelopmentNeeds": { "type": "array" },
+        "mentorName": { "type": "string", "maxLength": 150 },
+        "partnerAgency": { "type": "string", "maxLength": 1000 }
+      },
+      "required": [
+        "surveyedBy", "vulnerabilityNarrative", "interestedOccupationCategory",
+        "interestedOccupationDetail", "careerDevelopmentNeeds", "mentorName", "partnerAgency"
+      ]
+    },
+    "CareerPlanData": {
+      "title": "CareerPlanData",
+      "description": "3-part career and business development plan (desired occupations, existing capitals, development needs)",
+      "type": "object",
+      "properties": {
+        "desiredOccupations": { "type": "array" },
+        "existingCapitals": { "type": "array" },
+        "developmentNeeds": { "type": "array" },
+        "businessGoalSummary": { "type": "string", "maxLength": 2000 }
+      },
+      "required": ["desiredOccupations", "existingCapitals", "developmentNeeds", "businessGoalSummary"]
+    },
+    "SurveyRecord": {
+      "title": "SurveyRecord",
+      "description": "Shared collaborative household survey and One Plan 7-aspect record for Amphoe Sadao, Songkhla",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "enum": ["sadao-oneplan-2569"], "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 150 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 150 },
+        "deleted": { "type": "boolean" },
+        "syncStatus": {
+          "type": "string",
+          "enum": ["synced", "pending", "local_only", "error"],
+          "maxLength": 20
+        },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 },
+        "syncError": { "type": "string", "maxLength": 500 },
+        "operationalUnit": {
+          "type": "string",
+          "enum": ["ทม.ปาดังเบซาร์", "ทม.สะเดา", "อบต.ปริก", "อบต.สำนักแต้ว"],
+          "maxLength": 50
+        },
+        "targetGroup": {
+          "type": "string",
+          "enum": ["general_underprivileged", "eef_scholarship_household"],
+          "maxLength": 50
+        },
+        "fullName": { "type": "string", "maxLength": 150 },
+        "readinessLevel": {
+          "type": "string",
+          "enum": ["ไม่พร้อม", "พร้อม", "ยกระดับ"],
+          "maxLength": 20
+        },
+        "vulnerabilities": { "type": "array" },
+        "profile": { "type": "object", "$ref": "#/entities/SurveyProfile" },
+        "household": { "type": "object", "$ref": "#/entities/SurveyHousehold" },
+        "onePlan": { "type": "object" },
+        "support": { "type": "object", "$ref": "#/entities/SurveySupport" },
+        "careerPlan": { "type": "object", "$ref": "#/entities/CareerPlanData" },
+        "hasHouseholdLink": { "type": "boolean" },
+        "linkedLearnerId": { "type": "string", "maxLength": 128 },
+        "householdLinkRelation": { "type": "string", "maxLength": 60 }
+      },
+      "required": [
+        "id", "workspaceId", "createdAt", "updatedAt",
+        "createdByUid", "createdByEmail", "updatedByUid", "updatedByEmail",
+        "deleted", "syncStatus", "operationalUnit", "targetGroup",
+        "fullName", "readinessLevel", "vulnerabilities",
+        "profile", "household", "onePlan", "support"
+      ]
+    }
+  },
+  "firestore": {
+    "/surveys/{surveyId}": {
+      "schema": { "$ref": "#/entities/SurveyRecord" },
+      "description": "Shared collaborative household survey and One Plan records synchronized across all devices"
+    }
+  }
+}
