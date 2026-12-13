@@ -19,6 +19,7 @@ import {
   OperationalUnit,
   READINESS_LEVELS,
   ReadinessLevel,
+  SpecialDataFilter,
   SurveyListPreset,
   SurveyRecord,
   TARGET_GROUP_SHORT_LABELS,
@@ -26,7 +27,11 @@ import {
   VULNERABILITY_OPTIONS,
   normalizeCareerPlan,
 } from '../types/survey';
-import { detectRecordAnomalies } from '../utils/anomalies';
+import {
+  RecordHighlightInfo,
+  getRecordCompletenessAndTags,
+  matchesSpecialDataFilter,
+} from '../utils/anomalies';
 import { formatLearnerFullName, getPairedPartner } from '../utils/householdGrouping';
 
 interface SurveyListViewProps {
@@ -41,6 +46,17 @@ interface SurveyListViewProps {
   onOpenLinkModal?: (learnerId?: string) => void;
   onExportExcel: (filteredRecords: SurveyRecord[]) => void;
 }
+
+const SPECIAL_TAG_TONE_CLASSES: Record<
+  RecordHighlightInfo['specialBadges'][number]['tone'],
+  string
+> = {
+  lavender: 'border-violet-200 bg-[#F2ECFF] text-violet-900',
+  sky: 'border-sky-200 bg-[#E6F3FF] text-sky-900',
+  peach: 'border-orange-200 bg-[#FFEFE4] text-orange-950',
+  mint: 'border-emerald-200 bg-[#E4F9EF] text-emerald-950',
+  rose: 'border-rose-200 bg-[#FFE8EE] text-rose-950',
+};
 
 export const SurveyListView: React.FC<SurveyListViewProps> = ({
   records,
@@ -62,6 +78,9 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
   const [occFilter, setOccFilter] = useState<string>('ทั้งหมด');
   const [genderFilter, setGenderFilter] = useState<'ทั้งหมด' | 'ชาย' | 'หญิง' | 'ไม่ระบุ'>('ทั้งหมด');
   const [ageGroupFilter, setAgeGroupFilter] = useState<'ทั้งหมด' | '15-24' | '25-59' | '60+'>('ทั้งหมด');
+  const [specialFilter, setSpecialFilter] = useState<SpecialDataFilter>(
+    drillPreset?.specialFilter ?? 'ALL'
+  );
   const [onlyAnomalies, setOnlyAnomalies] = useState<boolean>(
     initialFilterAnomaliesOnly
   );
@@ -76,6 +95,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
     setOccFilter(drillPreset.occFilter ?? 'ทั้งหมด');
     setGenderFilter(drillPreset.genderFilter ?? 'ทั้งหมด');
     setAgeGroupFilter(drillPreset.ageGroupFilter ?? 'ทั้งหมด');
+    setSpecialFilter(drillPreset.specialFilter ?? 'ALL');
     setOnlyAnomalies(Boolean(drillPreset.onlyAnomalies));
   }, [drillPreset?.nonce]);
 
@@ -84,10 +104,10 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
     [records]
   );
 
-  const anomalyByRecordId = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof detectRecordAnomalies>>();
+  const highlightByRecordId = useMemo(() => {
+    const map = new Map<string, RecordHighlightInfo>();
     activeRecords.forEach((rec) => {
-      map.set(rec.id, detectRecordAnomalies(rec, activeRecords));
+      map.set(rec.id, getRecordCompletenessAndTags(rec, activeRecords));
     });
     return map;
   }, [activeRecords]);
@@ -121,8 +141,16 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
           if (ageGroupFilter === '60+' && ageNum < 60) return false;
         }
 
-        const recAnomalies = anomalyByRecordId.get(r.id) || [];
+        const recInfo = highlightByRecordId.get(r.id);
+        const recAnomalies = recInfo?.anomalies || [];
         if (onlyAnomalies && recAnomalies.length === 0) return false;
+        if (
+          specialFilter !== 'ALL' &&
+          recInfo &&
+          !matchesSpecialDataFilter(recInfo, specialFilter)
+        ) {
+          return false;
+        }
 
         if (!q) return true;
         const cp = normalizeCareerPlan(r.careerPlan);
@@ -170,8 +198,9 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
     occFilter,
     genderFilter,
     ageGroupFilter,
+    specialFilter,
     onlyAnomalies,
-    anomalyByRecordId,
+    highlightByRecordId,
   ]);
 
   const resetFilters = () => {
@@ -183,20 +212,27 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
     setOccFilter('ทั้งหมด');
     setGenderFilter('ทั้งหมด');
     setAgeGroupFilter('ทั้งหมด');
+    setSpecialFilter('ALL');
     setOnlyAnomalies(false);
   };
 
   return (
     <div className="space-y-5">
-      {/* Header & Search/Categorization Controls */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+      {/* Pastel Header & Search/Categorization Controls */}
+      <div className="rounded-xl border border-sky-200/80 bg-gradient-to-r from-[#EEF7FF] via-[#F5F2FF] to-[#EEFBF6] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-slate-900">
               ฐานข้อมูลผู้ร่วมเรียนรู้และแบบสำรวจครัวเรือน
             </h1>
-            <p className="text-xs text-slate-500 tabular-nums">
+            <p className="text-xs text-slate-600 tabular-nums">
               พบทั้งหมด {filtered.length} รายการ (จากทั้งหมด {activeRecords.length} รายการ)
+              <span className="mx-1.5" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-semibold text-amber-800">
+                แถวสีครีมอ่อน = ข้อมูลยังไม่สมบูรณ์หรือพบจุดตรวจสอบ
+              </span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -205,9 +241,9 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                 type="button"
                 onClick={() => onOpenLinkModal()}
                 disabled={activeRecords.length < 2}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D5C63] bg-teal-50 px-3.5 py-2 text-sm font-semibold text-[#0D5C63] hover:bg-teal-100 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-[#ECE9FF] px-3.5 py-2 text-sm font-semibold text-indigo-950 hover:bg-[#E0DAFF] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Link2 className="h-4 w-4" />
+                <Link2 className="h-4 w-4 text-indigo-700" />
                 การเชื่อมโยงครัวเรือน
               </button>
             )}
@@ -215,17 +251,17 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
               type="button"
               onClick={() => onExportExcel(filtered)}
               disabled={filtered.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#DCF6E8] px-3.5 py-2 text-sm font-semibold text-emerald-950 hover:bg-[#CBEFD9] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4 text-emerald-700" />
               ส่งออก Excel ({filtered.length})
             </button>
             <button
               type="button"
               onClick={onCreateNew}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-4 py-2 text-sm font-medium text-white hover:bg-[#094349] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-300 bg-[#C9F0E6] px-4 py-2 text-sm font-bold text-teal-950 hover:bg-[#B4E7DA] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 text-teal-800" />
               เพิ่มแบบสำรวจใหม่
             </button>
           </div>
@@ -240,7 +276,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="ค้นหาชื่อ เลขบัตร เบอร์โทร อาชีพ พี่เลี้ยง..."
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#0D5C63] focus:outline-none"
+              className="w-full rounded-lg border border-sky-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none"
             />
           </div>
 
@@ -249,7 +285,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
             onChange={(e) =>
               setUnitFilter(e.target.value as OperationalUnit | 'ทั้งหมด')
             }
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
           >
             <option value="ทั้งหมด">พื้นที่: ทั้งหมด (4 แห่ง)</option>
             {OPERATIONAL_UNITS.map((u) => (
@@ -264,7 +300,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
             onChange={(e) =>
               setGroupFilter(e.target.value as TargetGroup | 'ทั้งหมด')
             }
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
           >
             <option value="ทั้งหมด">กลุ่มเป้าหมาย: ทั้งหมด</option>
             {(Object.keys(TARGET_GROUP_SHORT_LABELS) as TargetGroup[]).map(
@@ -281,7 +317,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
             onChange={(e) =>
               setReadinessFilter(e.target.value as ReadinessLevel | 'ทั้งหมด')
             }
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
           >
             <option value="ทั้งหมด">ความพร้อม: ทั้งหมด</option>
             {READINESS_LEVELS.map((r) => (
@@ -294,7 +330,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
           <select
             value={occFilter}
             onChange={(e) => setOccFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
           >
             <option value="ทั้งหมด">อาชีพสนใจ: ทั้งหมด</option>
             {OCCUPATION_CATEGORIES.map((c) => (
@@ -310,7 +346,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
             <select
               value={vulnFilter}
               onChange={(e) => setVulnFilter(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+              className="rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
             >
               <option value="ทั้งหมด">ความเปราะบาง: ทั้งหมด 16 ด้าน</option>
               {VULNERABILITY_OPTIONS.map((v) => (
@@ -327,7 +363,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                   e.target.value as 'ทั้งหมด' | 'ชาย' | 'หญิง' | 'ไม่ระบุ'
                 )
               }
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+              className="rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
             >
               <option value="ทั้งหมด">เพศ: ทั้งหมด</option>
               <option value="ชาย">เพศ: ชาย</option>
@@ -342,7 +378,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                   e.target.value as 'ทั้งหมด' | '15-24' | '25-59' | '60+'
                 )
               }
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+              className="rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
             >
               <option value="ทั้งหมด">ช่วงอายุ: ทั้งหมด</option>
               <option value="15-24">ช่วงอายุ: 15-24 ปี (วัยรุ่น)</option>
@@ -350,21 +386,21 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
               <option value="60+">ช่วงอายุ: 60 ปีขึ้นไป (ผู้สูงอายุ)</option>
             </select>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-[#FFF4DC] px-3 py-1.5 text-xs font-semibold text-amber-950">
               <input
                 type="checkbox"
                 checked={onlyAnomalies}
                 onChange={(e) => setOnlyAnomalies(e.target.checked)}
                 className="accent-amber-700"
               />
-              แสดงเฉพาะเคสที่พบความผิดปกติ
+              แสดงเฉพาะเคสที่พบจุดผิดปกติ
             </label>
           </div>
 
           <button
             type="button"
             onClick={resetFilters}
-            className="text-xs font-medium text-slate-600 underline hover:text-slate-900 cursor-pointer"
+            className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             ล้างตัวกรองทั้งหมด
           </button>
@@ -372,7 +408,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
       </div>
 
       {/* Records Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-sky-200/80 bg-white">
         {filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
             ไม่พบข้อมูลผู้ร่วมเรียนรู้ที่ตรงกับเงื่อนไข
@@ -380,27 +416,44 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+              <thead className="border-b border-sky-200 bg-[#E6F2FF] text-xs font-bold text-sky-950">
                 <tr>
-                  <th className="px-4 py-3">ผู้ร่วมเรียนรู้ / กลุ่มเป้าหมาย</th>
+                  <th className="px-4 py-3">ผู้ร่วมเรียนรู้ / กลุ่มข้อมูลเฉพาะ</th>
                   <th className="px-3 py-3">พื้นที่</th>
                   <th className="px-3 py-3">ความพร้อม / เปราะบาง</th>
                   <th className="px-3 py-3 text-right">รายได้/หนี้สินครัวเรือน</th>
-                  <th className="px-3 py-3">สถานะข้อมูล & ซิงค์</th>
+                  <th className="px-3 py-3">ความสมบูรณ์ข้อมูล & ซิงค์</th>
                   <th className="px-4 py-3 text-right">จัดการ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200/80">
                 {filtered.map((rec) => {
-                  const recAnomalies = anomalyByRecordId.get(rec.id) || [];
+                  const info = highlightByRecordId.get(rec.id);
+                  const recAnomalies = info?.anomalies || [];
+                  const isIncomplete = Boolean(info?.isIncomplete);
+                  const specialBadges = info?.specialBadges || [];
+                  const missingItems = info?.missingItems || [];
                   const prefix =
                     rec.titlePrefix === 'อื่นๆ'
                       ? rec.customTitlePrefix
                       : rec.titlePrefix;
                   return (
-                    <tr key={rec.id} className="hover:bg-slate-50/70 align-top">
+                    <tr
+                      key={rec.id}
+                      className={`align-top transition-colors ${
+                        isIncomplete
+                          ? 'bg-[#FFF9F0] hover:bg-[#FFF2DF]'
+                          : 'bg-white hover:bg-[#F4FBFF]'
+                      }`}
+                    >
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">
+                        <div
+                          className={`inline-block rounded-md border border-l-4 px-2.5 py-1 text-sm font-bold ${
+                            rec.targetGroup === 'eef_scholarship_household'
+                              ? 'border-indigo-200 border-l-indigo-500 bg-gradient-to-r from-[#ECE8FF] to-[#E6F3FF] text-indigo-950'
+                              : 'border-teal-200 border-l-teal-500 bg-gradient-to-r from-[#DCF8F0] to-[#E8F4FF] text-teal-950'
+                          }`}
+                        >
                           {prefix} {rec.fullName || '(ยังไม่ระบุชื่อ)'}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 tabular-nums">
@@ -424,12 +477,25 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                           const partner = getPairedPartner(rec, activeRecords);
                           if (!partner) return null;
                           return (
-                            <div className="mt-1 text-[11px] font-semibold text-[#0D5C63]">
+                            <div className="mt-1 text-[11px] font-semibold text-teal-800">
                               เชื่อมโยงครัวเรือนกับ {formatLearnerFullName(partner)}
                               {rec.householdLinkRelation ? ` (${rec.householdLinkRelation})` : ''}
                             </div>
                           );
                         })()}
+
+                        {specialBadges.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {specialBadges.map((b) => (
+                              <span
+                                key={b.key}
+                                className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${SPECIAL_TAG_TONE_CLASSES[b.tone]}`}
+                              >
+                                {b.label}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </td>
 
                       <td className="px-3 py-3 text-xs text-slate-700">
@@ -444,12 +510,26 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
 
                       <td className="px-3 py-3 text-xs">
                         <div className="font-semibold text-slate-900">
-                          กลุ่ม{rec.readinessLevel}
+                          <span
+                            className={`inline-block rounded border px-2 py-0.5 text-[11px] font-bold ${
+                              rec.readinessLevel === 'ไม่พร้อม'
+                                ? 'border-rose-200 bg-[#FFEFF2] text-rose-900'
+                                : rec.readinessLevel === 'พร้อม'
+                                  ? 'border-amber-200 bg-[#FFF3D6] text-amber-900'
+                                  : 'border-emerald-200 bg-[#E3F9EE] text-emerald-900'
+                            }`}
+                          >
+                            กลุ่ม{rec.readinessLevel}
+                          </span>
                         </div>
-                        <div className="mt-0.5 max-w-56 text-[11px] text-slate-600">
-                          {rec.vulnerabilities.length > 0
-                            ? rec.vulnerabilities.join(' / ')
-                            : 'ยังไม่ระบุความเปราะบาง'}
+                        <div className="mt-1 max-w-56 text-[11px] text-slate-600">
+                          {rec.vulnerabilities.length > 0 ? (
+                            rec.vulnerabilities.join(' / ')
+                          ) : (
+                            <span className="font-semibold text-amber-800">
+                              ยังไม่ระบุความเปราะบาง
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -457,33 +537,63 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                         <div className="text-slate-900">
                           รับ {rec.householdMonthlyIncome.toLocaleString()} บ./ด.
                         </div>
-                        <div className="text-slate-500">
+                        <div
+                          className={
+                            rec.householdMonthlyExpense > rec.householdMonthlyIncome
+                              ? 'font-semibold text-rose-700'
+                              : 'text-slate-500'
+                          }
+                        >
                           จ่าย {rec.householdMonthlyExpense.toLocaleString()} บ./ด.
                         </div>
-                        <div className="text-rose-700">
+                        <div className={rec.householdDebt > 0 ? 'font-semibold text-rose-700' : 'text-slate-500'}>
                           หนี้ {rec.householdDebt.toLocaleString()} บ.
                         </div>
                       </td>
 
                       <td className="px-3 py-3 text-xs">
-                        {recAnomalies.length > 0 ? (
-                          <div className="flex items-start gap-1.5 text-amber-800">
-                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                            <div>
-                              <span className="font-semibold">
-                                พบ {recAnomalies.length} จุดผิดปกติ
-                              </span>
-                              <p className="text-[11px] text-amber-700 line-clamp-2">
-                                {recAnomalies[0].message}
-                              </p>
+                        {isIncomplete ? (
+                          <div className="space-y-1">
+                            <div className="flex items-start gap-1.5 text-amber-900">
+                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                              <div>
+                                <span className="font-bold">
+                                  ยังไม่สมบูรณ์
+                                  {recAnomalies.length > 0
+                                    ? ` (${recAnomalies.length} จุดตรวจ)`
+                                    : ''}
+                                </span>
+                                {missingItems.length > 0 && (
+                                  <p className="text-[11px] font-medium text-amber-900">
+                                    ขาด: {missingItems.slice(0, 3).join(' · ')}
+                                    {missingItems.length > 3
+                                      ? ` (+${missingItems.length - 3})`
+                                      : ''}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            ข้อมูลสมบูรณ์
+                          <div className="flex items-center gap-1.5 font-semibold text-emerald-800">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                            ข้อมูลสมบูรณ์ครบถ้วน (7/7 ด้าน)
                           </div>
                         )}
+
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-600 tabular-nums">
+                          <span>One Plan {info?.onePlanFilledCount ?? 0}/7</span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={
+                              info?.hasCareerPlan
+                                ? 'font-medium text-teal-800'
+                                : 'font-semibold text-violet-800'
+                            }
+                          >
+                            {info?.hasCareerPlan ? 'มีแผนอาชีพแล้ว' : 'ยังไม่มีแผนอาชีพ'}
+                          </span>
+                        </div>
 
                         <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
                           {rec.syncStatus === 'synced' ? (
@@ -511,7 +621,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                             type="button"
                             onClick={() => onViewOnePlan(rec)}
                             title="ดูรายงาน One Plan 7 ด้าน"
-                            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                            className="rounded-lg border border-emerald-200 bg-[#EBF9F2] p-1.5 text-emerald-900 hover:bg-[#D7F3E5] cursor-pointer"
                           >
                             <FileText className="h-4 w-4" />
                           </button>
@@ -520,7 +630,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                               type="button"
                               onClick={() => onViewCareerPlan(rec)}
                               title="จัดทำแผนพัฒนาอาชีพ / ธุรกิจ"
-                              className="rounded-lg border border-slate-200 p-1.5 text-sky-700 hover:bg-sky-50 cursor-pointer"
+                              className="rounded-lg border border-violet-200 bg-[#F3EDFF] p-1.5 text-violet-900 hover:bg-[#E7DBFF] cursor-pointer"
                             >
                               <Briefcase className="h-4 w-4" />
                             </button>
@@ -530,7 +640,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                               type="button"
                               onClick={() => onOpenLinkModal(rec.id)}
                               title="เชื่อมโยงครัวเรือน"
-                              className="rounded-lg border border-slate-200 p-1.5 text-[#0D5C63] hover:bg-teal-50 cursor-pointer"
+                              className="rounded-lg border border-sky-200 bg-[#EAF4FF] p-1.5 text-sky-900 hover:bg-[#D6E9FF] cursor-pointer"
                             >
                               <Link2 className="h-4 w-4" />
                             </button>
@@ -539,7 +649,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                             type="button"
                             onClick={() => onEdit(rec)}
                             title="แก้ไขข้อมูล"
-                            className="rounded-lg border border-slate-200 p-1.5 text-[#0D5C63] hover:bg-teal-50 cursor-pointer"
+                            className="rounded-lg border border-teal-200 bg-[#E6FAF5] p-1.5 text-teal-900 hover:bg-[#CEF3EA] cursor-pointer"
                           >
                             <Edit3 className="h-4 w-4" />
                           </button>
@@ -547,7 +657,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                             type="button"
                             onClick={() => onDelete(rec)}
                             title="ลบข้อมูล"
-                            className="rounded-lg border border-slate-200 p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                            className="rounded-lg border border-rose-200 bg-[#FFEFF2] p-1.5 text-rose-800 hover:bg-[#FFDDE4] cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

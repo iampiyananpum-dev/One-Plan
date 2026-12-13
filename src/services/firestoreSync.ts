@@ -471,6 +471,7 @@ export async function updateSheetSyncStatusInFirestore(
   if (!user || !user.emailVerified) return;
 
   const cloudById = new Map(cloudRecords.map((r) => [r.id, r]));
+  const missingInCloud = syncedRecords.filter((rec) => !cloudById.has(rec.id));
   const changed = syncedRecords.filter((rec) => {
     const cloud = cloudById.get(rec.id);
     if (!cloud) return false;
@@ -479,6 +480,10 @@ export async function updateSheetSyncStatusInFirestore(
       (cloud.lastSyncedAt || '') !== (rec.lastSyncedAt || '')
     );
   });
+
+  if (missingInCloud.length > 0) {
+    await Promise.all(missingInCloud.map((rec) => upsertSurveyInFirestore(rec)));
+  }
 
   if (changed.length === 0) return;
 

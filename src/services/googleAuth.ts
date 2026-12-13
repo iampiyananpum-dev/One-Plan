@@ -49,10 +49,20 @@ export const initAuth = (
 
 // Lightweight Google Sign-In for accessing the shared cross-device Firestore database
 export const googleSignInWorkspace = async (): Promise<User | null> => {
+  if (isSigningIn) return null;
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, workspaceProvider);
     return result.user;
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code;
+    if (
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/popup-closed-by-user'
+    ) {
+      return null;
+    }
+    throw err;
   } finally {
     isSigningIn = false;
   }
@@ -63,6 +73,7 @@ export const googleSignIn = async (): Promise<{
   user: User;
   accessToken: string;
 } | null> => {
+  if (isSigningIn) return null;
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, sheetsProvider);
@@ -72,6 +83,15 @@ export const googleSignIn = async (): Promise<{
     }
     cachedAccessToken = credential.accessToken;
     return { user: result.user, accessToken: cachedAccessToken };
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code;
+    if (
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/popup-closed-by-user'
+    ) {
+      return null;
+    }
+    throw err;
   } finally {
     isSigningIn = false;
   }

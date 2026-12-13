@@ -84,6 +84,17 @@ export interface CareerPlanCatalogGroup {
 
 export type SyncStatus = 'synced' | 'pending' | 'local_only' | 'error';
 
+export type SpecialDataFilter =
+  | 'ALL'
+  | 'INCOMPLETE_ANY'
+  | 'INCOMPLETE_ONEPLAN'
+  | 'NO_CAREER_PLAN'
+  | 'DISABILITY_OR_DEPENDENT'
+  | 'OUT_OF_SCHOOL_YOUTH'
+  | 'CHILDREN_OUT_OR_RISK'
+  | 'LINKED_HOUSEHOLD'
+  | 'FINANCIAL_DEFICIT';
+
 export interface SurveyListPreset {
   nonce: number;
   searchText?: string;
@@ -95,6 +106,7 @@ export interface SurveyListPreset {
   genderFilter?: 'ทั้งหมด' | 'ชาย' | 'หญิง' | 'ไม่ระบุ';
   ageGroupFilter?: 'ทั้งหมด' | '15-24' | '25-59' | '60+';
   onlyAnomalies?: boolean;
+  specialFilter?: SpecialDataFilter;
 }
 
 export interface CareerPlanPreset {

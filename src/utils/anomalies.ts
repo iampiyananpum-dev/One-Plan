@@ -1,4 +1,9 @@
-import { ONE_PLAN_ASPECT_META, SurveyRecord } from '../types/survey';
+import {
+  ONE_PLAN_ASPECT_META,
+  SpecialDataFilter,
+  SurveyRecord,
+  normalizeCareerPlan,
+} from '../types/survey';
 
 export type AnomalySeverity = 'error' | 'warning';
 
@@ -279,4 +284,184 @@ export function detectRecordAnomalies(
 export function detectAllAnomalies(records: SurveyRecord[]): SurveyAnomaly[] {
   const active = records.filter((r) => !r.deleted);
   return active.flatMap((rec) => detectRecordAnomalies(rec, active));
+}
+
+export interface RecordSpecialBadge {
+  key: string;
+  label: string;
+  tone: 'lavender' | 'sky' | 'peach' | 'mint' | 'rose';
+}
+
+export interface RecordHighlightInfo {
+  anomalies: SurveyAnomaly[];
+  onePlanFilledCount: number;
+  hasCareerPlan: boolean;
+  missingItems: string[];
+  isIncomplete: boolean;
+  specialBadges: RecordSpecialBadge[];
+  isFinancialDeficit: boolean;
+  isDisabilityOrDependent: boolean;
+  isOutOfSchoolYouth: boolean;
+  hasChildOutOrRisk: boolean;
+  isLinkedHousehold: boolean;
+}
+
+export function getRecordCompletenessAndTags(
+  record: SurveyRecord,
+  allRecords: SurveyRecord[] = []
+): RecordHighlightInfo {
+  const anomalies = detectRecordAnomalies(record, allRecords);
+
+  const onePlanFilledCount = ONE_PLAN_ASPECT_META.filter(
+    (m) =>
+      record.onePlan[m.key].currentSituation.trim().length > 0 ||
+      record.onePlan[m.key].developmentNeed.trim().length > 0
+  ).length;
+
+  const cp = normalizeCareerPlan(record.careerPlan);
+  const hasCareerPlan =
+    cp.desiredOccupations.length > 0 ||
+    cp.existingCapitals.length > 0 ||
+    cp.developmentNeeds.length > 0;
+
+  const missingItems: string[] = [];
+  if (!record.fullName.trim()) missingItems.push('ยังไม่ระบุชื่อ-สกุล');
+  const cleanedNid = record.nationalId.replace(/\D/g, '');
+  if (record.hasNationalId && cleanedNid.length !== 13) {
+    missingItems.push('เลขบัตร 13 หลักไม่ครบ');
+  }
+  if (!record.phone.trim()) missingItems.push('ไม่มีเบอร์โทร');
+  if (record.vulnerabilities.length === 0) {
+    missingItems.push('ยังไม่ระบุความเปราะบาง');
+  }
+  if (onePlanFilledCount < 7) {
+    missingItems.push(`One Plan ${onePlanFilledCount}/7 ด้าน`);
+  }
+  if (!hasCareerPlan) {
+    missingItems.push('ยังไม่มีแผนอาชีพ');
+  }
+
+  const isIncomplete =
+    anomalies.length > 0 || onePlanFilledCount < 7 || !hasCareerPlan;
+
+  const specialBadges: RecordSpecialBadge[] = [];
+  if (record.targetGroup === 'eef_scholarship_household') {
+    specialBadges.push({
+      key: 'eef',
+      label: 'ทุนเสมอภาค กสศ.',
+      tone: 'mint',
+    });
+  }
+  const isDisabled =
+    record.learnerCharacteristic === 'ผู้พิการ' ||
+    record.vulnerabilities.some((v) => v.includes('พิการ') || v.includes('ติดเตียง'));
+  if (isDisabled) {
+    specialBadges.push({
+      key: 'disabled',
+      label:
+        record.learnerCharacteristic === 'ผู้พิการ' && record.learnerDisabilityType
+          ? `ผู้พิการ (${record.learnerDisabilityType})`
+          : 'ผู้พิการ/ติดเตียง',
+      tone: 'lavender',
+    });
+  }
+  const isOutOfSchoolYouth =
+    record.learnerCharacteristic === 'เยาวชนนอกระบบการศึกษา (อายุ 15 - 24 ปี)';
+  if (isOutOfSchoolYouth) {
+    specialBadges.push({
+      key: 'youth',
+      label: 'เยาวชนนอกระบบ 15-24 ปี',
+      tone: 'sky',
+    });
+  }
+  if (record.hasDependents) {
+    specialBadges.push({
+      key: 'dependents',
+      label:
+        record.dependentTypes && record.dependentTypes.length > 0
+          ? `พึ่งพิง (${record.dependentTypes.length})`
+          : 'มีภาระพึ่งพิง',
+      tone: 'peach',
+    });
+  }
+  const hasChildOutOrRisk =
+    record.hasChildren &&
+    record.children.some(
+      (c) =>
+        c.educationStatus === 'หลุดระบบการศึกษา' ||
+        c.educationStatus === 'ไม่ได้รับการศึกษา'
+    );
+  if (hasChildOutOrRisk) {
+    specialBadges.push({
+      key: 'child_risk',
+      label: 'บุตรหลุด/ไม่ได้เรียน',
+      tone: 'rose',
+    });
+  }
+  const isLinkedHousehold = Boolean(
+    record.hasHouseholdLink && record.linkedLearnerId
+  );
+  if (isLinkedHousehold) {
+    specialBadges.push({
+      key: 'linked',
+      label: 'เชื่อมโยงคู่ครัวเรือน',
+      tone: 'sky',
+    });
+  }
+  const isFinancialDeficit =
+    (record.householdMonthlyExpense > record.householdMonthlyIncome &&
+      record.householdMonthlyExpense > 0) ||
+    record.householdDebt > 0;
+  if (isFinancialDeficit) {
+    specialBadges.push({
+      key: 'debt_deficit',
+      label:
+        record.householdMonthlyExpense > record.householdMonthlyIncome
+          ? 'รายจ่ายสูงกว่ารายได้'
+          : 'มีหนี้สินครัวเรือน',
+      tone: 'peach',
+    });
+  }
+
+  return {
+    anomalies,
+    onePlanFilledCount,
+    hasCareerPlan,
+    missingItems,
+    isIncomplete,
+    specialBadges,
+    isFinancialDeficit,
+    isDisabilityOrDependent: isDisabled || record.hasDependents,
+    isOutOfSchoolYouth,
+    hasChildOutOrRisk,
+    isLinkedHousehold,
+  };
+}
+
+export function matchesSpecialDataFilter(
+  info: RecordHighlightInfo,
+  filter: SpecialDataFilter
+): boolean {
+  switch (filter) {
+    case 'ALL':
+      return true;
+    case 'INCOMPLETE_ANY':
+      return info.isIncomplete;
+    case 'INCOMPLETE_ONEPLAN':
+      return info.onePlanFilledCount < 7;
+    case 'NO_CAREER_PLAN':
+      return !info.hasCareerPlan;
+    case 'DISABILITY_OR_DEPENDENT':
+      return info.isDisabilityOrDependent;
+    case 'OUT_OF_SCHOOL_YOUTH':
+      return info.isOutOfSchoolYouth;
+    case 'CHILDREN_OUT_OR_RISK':
+      return info.hasChildOutOrRisk;
+    case 'LINKED_HOUSEHOLD':
+      return info.isLinkedHousehold;
+    case 'FINANCIAL_DEFICIT':
+      return info.isFinancialDeficit;
+    default:
+      return true;
+  }
 }

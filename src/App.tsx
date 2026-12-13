@@ -127,6 +127,9 @@ export default function App() {
   const recordsRef = useRef<SurveyRecord[]>(records);
   recordsRef.current = records;
   const isPushingCloudRef = useRef(false);
+  const isSyncingRef = useRef(false);
+  const autoSyncPausedRef = useRef(false);
+  const lastAutoSyncAtRef = useRef(0);
 
   // Confirmation modal state (mandatory for mutating/destructive operations)
   const [confirmState, setConfirmState] = useState<{
@@ -262,13 +265,26 @@ export default function App() {
   );
 
   const runSync = useCallback(
-    async (currentRecords: SurveyRecord[], config: SheetConnectionConfig) => {
-      const token = await getAccessToken();
-      if (!token || !navigator.onLine) return;
+    async (
+      currentRecords: SurveyRecord[],
+      config: SheetConnectionConfig,
+      options?: { manual?: boolean }
+    ) => {
+      if (isSyncingRef.current) return;
+      if (options?.manual) {
+        autoSyncPausedRef.current = false;
+      }
 
+      isSyncingRef.current = true;
       setIsSyncing(true);
       setSyncNotice('');
       try {
+        const token = await getAccessToken();
+        if (!token || !navigator.onLine) {
+          return;
+        }
+
+        const deletedTombstones = currentRecords.filter((r) => r.deleted);
         const synced = await syncSurveysWithGoogleSheet(
           config.spreadsheetId,
           currentRecords
@@ -277,15 +293,23 @@ export default function App() {
           ...config,
           lastSyncedAt: new Date().toISOString(),
         };
+        lastAutoSyncAtRef.current = Date.now();
+        autoSyncPausedRef.current = false;
         setRecords(synced);
         setSheetConfig(updatedConfig);
         await saveAllSurveysLocal(synced);
         await saveSheetConfigLocal(updatedConfig);
-        await updateSheetSyncStatusInFirestore(synced, currentRecords);
+        void Promise.all([
+          updateSheetSyncStatusInFirestore(synced, currentRecords),
+          ...deletedTombstones.map((tomb) => hardDeleteSurveyInFirestore(tomb.id)),
+        ]).catch((fsErr) => {
+          console.warn('Non-fatal Firestore syncStatus update skipped:', fsErr);
+        });
         setSyncNotice(
           `ซิงค์ข้อมูลกับ "${updatedConfig.spreadsheetTitle}" สำเร็จ (${synced.length} รายการ)`
         );
       } catch (err) {
+        autoSyncPausedRef.current = true;
         const msg = err instanceof Error ? err.message : 'ซิงค์ไม่สำเร็จ';
         if (msg === 'AUTH_REQUIRED' || msg === 'AUTH_EXPIRED') {
           setHasToken(false);
@@ -294,30 +318,47 @@ export default function App() {
           setSyncNotice(`เกิดข้อผิดพลาดระหว่างซิงค์: ${msg}`);
         }
       } finally {
+        isSyncingRef.current = false;
         setIsSyncing(false);
       }
     },
     []
   );
 
-  // Auto-sync when connectivity returns if user consented to auto-sync
+  // Auto-sync when connectivity returns or edits are pending (debounced + cooldown to prevent loops)
   useEffect(() => {
     if (
-      isOnline &&
-      hasToken &&
-      sheetConfig?.autoSyncConsent &&
-      pendingRecords.length > 0 &&
-      !isSyncing
+      !isOnline ||
+      !hasToken ||
+      !sheetConfig?.autoSyncConsent ||
+      pendingRecords.length === 0 ||
+      isSyncing ||
+      isSyncingRef.current ||
+      autoSyncPausedRef.current
     ) {
-      runSync(records, sheetConfig);
+      return;
     }
+
+    const elapsed = Date.now() - lastAutoSyncAtRef.current;
+    const delayMs = elapsed >= 15000 ? 1200 : 15000 - elapsed;
+    const timer = window.setTimeout(() => {
+      if (
+        !isSyncingRef.current &&
+        !autoSyncPausedRef.current &&
+        navigator.onLine &&
+        sheetConfig
+      ) {
+        void runSync(recordsRef.current, sheetConfig);
+      }
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
   }, [
     isOnline,
     hasToken,
     sheetConfig,
     pendingRecords.length,
     isSyncing,
-    records,
     runSync,
   ]);
 
@@ -421,7 +462,7 @@ export default function App() {
     }
 
     if (isOnline && hasToken && sheetConfig?.autoSyncConsent) {
-      await runSync(updatedRecords, sheetConfig);
+      await runSync(updatedRecords, sheetConfig, { manual: true });
     } else {
       setSyncNotice(
         hasLink && partnerLearnerId
@@ -480,7 +521,7 @@ export default function App() {
     }
 
     if (isOnline && hasToken && sheetConfig?.autoSyncConsent) {
-      await runSync(nextRecords, sheetConfig);
+      await runSync(nextRecords, sheetConfig, { manual: true });
     } else if (isOnline && user && user.emailVerified) {
       setSyncNotice('บันทึกและอัปเดตไปยังฐานข้อมูลกลางเรียลไทม์แล้ว (ดูและแก้ไขได้จากทุกเครื่อง)');
     } else {
@@ -519,7 +560,7 @@ export default function App() {
     }
 
     if (isOnline && hasToken && sheetConfig?.autoSyncConsent) {
-      await runSync(nextRecords, sheetConfig);
+      await runSync(nextRecords, sheetConfig, { manual: true });
     } else if (isOnline && user && user.emailVerified) {
       setSyncNotice('อัปเดตแผนพัฒนาอาชีพไปยังฐานข้อมูลกลางเรียลไทม์แล้ว');
     } else {
@@ -614,7 +655,7 @@ export default function App() {
         }
 
         if (isOnline && hasToken && sheetConfig?.autoSyncConsent) {
-          await runSync(nextRecords, sheetConfig);
+          await runSync(nextRecords, sheetConfig, { manual: true });
         }
       },
     });
@@ -638,7 +679,7 @@ export default function App() {
       danger: false,
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
-        await runSync(records, sheetConfig);
+        await runSync(recordsRef.current, sheetConfig, { manual: true });
       },
     });
   };
@@ -658,6 +699,7 @@ export default function App() {
   const handleSignIn = async () => {
     const res = await googleSignIn();
     if (res) {
+      autoSyncPausedRef.current = false;
       setUser(res.user);
       setHasToken(true);
       setCloudError('');
@@ -672,10 +714,12 @@ export default function App() {
   };
 
   const handleCreateNewSheet = async (title: string) => {
+    autoSyncPausedRef.current = false;
+    lastAutoSyncAtRef.current = 0;
     const cfg = await createDatabaseSpreadsheet(title);
     setSheetConfig(cfg);
     await saveSheetConfigLocal(cfg);
-    await runSync(records, cfg);
+    await runSync(recordsRef.current, cfg, { manual: true });
   };
 
   const handleConnectExistingSheet = async (idOrUrl: string) => {
@@ -691,9 +735,11 @@ export default function App() {
       danger: false,
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
+        autoSyncPausedRef.current = false;
+        lastAutoSyncAtRef.current = 0;
         setSheetConfig(cfg);
         await saveSheetConfigLocal(cfg);
-        await runSync(records, cfg);
+        await runSync(recordsRef.current, cfg, { manual: true });
       },
     });
   };
@@ -708,6 +754,7 @@ export default function App() {
         confirmLabel: 'อนุญาตและเปิดใช้งาน',
         onConfirm: async () => {
           setConfirmState((s) => ({ ...s, open: false }));
+          autoSyncPausedRef.current = false;
           const updated = { ...sheetConfig, autoSyncConsent: true };
           setSheetConfig(updated);
           await saveSheetConfigLocal(updated);
@@ -800,14 +847,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F8F7] text-[#142022]">
+    <div className="min-h-screen bg-gradient-to-br from-[#F2FBF8] via-[#FAF6FD] to-[#F1F7FE] text-[#16242D]">
       {/* Primary Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
-      <header className="border-b border-slate-200 bg-white no-print">
+      <header className="border-b border-teal-100/90 bg-white/95 backdrop-blur-xs no-print">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
           <button
             type="button"
             onClick={() => navigateToTab('dashboard')}
-            className="text-left text-lg font-bold tracking-tight text-[#0D5C63] whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-left text-lg font-bold tracking-tight text-teal-800 whitespace-nowrap shrink-0 cursor-pointer"
           >
             OnePlan สะเดา
           </button>
@@ -818,8 +865,8 @@ export default function App() {
               onClick={() => navigateToTab('dashboard')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
                 activeTab === 'dashboard'
-                  ? 'border-b-2 border-[#0D5C63] font-semibold text-[#0D5C63]'
-                  : 'hover:text-slate-900'
+                  ? 'border-b-2 border-teal-500 font-semibold text-teal-800'
+                  : 'hover:text-teal-800'
               }`}
             >
               แดชบอร์ด
@@ -829,8 +876,8 @@ export default function App() {
               onClick={() => navigateToTab('list')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
                 activeTab === 'list'
-                  ? 'border-b-2 border-[#0D5C63] font-semibold text-[#0D5C63]'
-                  : 'hover:text-slate-900'
+                  ? 'border-b-2 border-sky-500 font-semibold text-sky-800'
+                  : 'hover:text-sky-800'
               }`}
             >
               แบบสำรวจ ({activeRecords.length})
@@ -840,8 +887,8 @@ export default function App() {
               onClick={() => navigateToTab('households')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
                 activeTab === 'households'
-                  ? 'border-b-2 border-[#0D5C63] font-semibold text-[#0D5C63]'
-                  : 'hover:text-slate-900'
+                  ? 'border-b-2 border-indigo-500 font-semibold text-indigo-800'
+                  : 'hover:text-indigo-800'
               }`}
             >
               รายงานครัวเรือน
@@ -851,8 +898,8 @@ export default function App() {
               onClick={() => navigateToTab('oneplan')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
                 activeTab === 'oneplan'
-                  ? 'border-b-2 border-[#0D5C63] font-semibold text-[#0D5C63]'
-                  : 'hover:text-slate-900'
+                  ? 'border-b-2 border-emerald-500 font-semibold text-emerald-800'
+                  : 'hover:text-emerald-800'
               }`}
             >
               One Plan 7 ด้าน
@@ -862,8 +909,8 @@ export default function App() {
               onClick={() => navigateToTab('careerplan')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
                 activeTab === 'careerplan'
-                  ? 'border-b-2 border-[#0D5C63] font-semibold text-[#0D5C63]'
-                  : 'hover:text-slate-900'
+                  ? 'border-b-2 border-violet-500 font-semibold text-violet-800'
+                  : 'hover:text-violet-800'
               }`}
             >
               แผนพัฒนาอาชีพ
@@ -873,8 +920,10 @@ export default function App() {
               onClick={() => navigateToTab('anomalies')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
                 activeTab === 'anomalies'
-                  ? 'border-b-2 border-[#0D5C63] font-semibold text-[#0D5C63]'
-                  : 'hover:text-slate-900'
+                  ? 'border-b-2 border-amber-500 font-semibold text-amber-800'
+                  : anomalies.length > 0
+                    ? 'font-semibold text-amber-700 hover:text-amber-900'
+                    : 'hover:text-amber-800'
               }`}
             >
               แจ้งเตือน ({anomalies.length})
@@ -885,7 +934,7 @@ export default function App() {
             <button
               type="button"
               onClick={startNewSurvey}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#094349] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               บันทึกสำรวจ
@@ -894,12 +943,12 @@ export default function App() {
         </div>
 
         {/* Mobile navigation row */}
-        <div className="flex items-center gap-4 overflow-x-auto border-t border-slate-100 px-4 py-2 text-xs font-medium text-slate-600 md:hidden">
+        <div className="flex items-center gap-4 overflow-x-auto border-t border-teal-100/70 px-4 py-2 text-xs font-medium text-slate-600 md:hidden">
           <button
             type="button"
             onClick={() => navigateToTab('dashboard')}
             className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'dashboard' ? 'font-bold text-[#0D5C63]' : ''
+              activeTab === 'dashboard' ? 'font-bold text-teal-800' : ''
             }`}
           >
             แดชบอร์ด
@@ -908,7 +957,7 @@ export default function App() {
             type="button"
             onClick={() => navigateToTab('list')}
             className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'list' ? 'font-bold text-[#0D5C63]' : ''
+              activeTab === 'list' ? 'font-bold text-sky-800' : ''
             }`}
           >
             แบบสำรวจ ({activeRecords.length})
@@ -917,7 +966,7 @@ export default function App() {
             type="button"
             onClick={() => navigateToTab('households')}
             className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'households' ? 'font-bold text-[#0D5C63]' : ''
+              activeTab === 'households' ? 'font-bold text-indigo-800' : ''
             }`}
           >
             รายงานครัวเรือน
@@ -926,7 +975,7 @@ export default function App() {
             type="button"
             onClick={() => navigateToTab('oneplan')}
             className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'oneplan' ? 'font-bold text-[#0D5C63]' : ''
+              activeTab === 'oneplan' ? 'font-bold text-emerald-800' : ''
             }`}
           >
             One Plan 7 ด้าน
@@ -935,7 +984,7 @@ export default function App() {
             type="button"
             onClick={() => navigateToTab('careerplan')}
             className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'careerplan' ? 'font-bold text-[#0D5C63]' : ''
+              activeTab === 'careerplan' ? 'font-bold text-violet-800' : ''
             }`}
           >
             แผนพัฒนาอาชีพ
@@ -944,7 +993,11 @@ export default function App() {
             type="button"
             onClick={() => navigateToTab('anomalies')}
             className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'anomalies' ? 'font-bold text-[#0D5C63]' : ''
+              activeTab === 'anomalies'
+                ? 'font-bold text-amber-800'
+                : anomalies.length > 0
+                  ? 'font-semibold text-amber-700'
+                  : ''
             }`}
           >
             แจ้งเตือน ({anomalies.length})
@@ -953,17 +1006,17 @@ export default function App() {
       </header>
 
       {/* Secondary Workspace Toolbar: Connectivity, Google Sheets Sync & PWA Install */}
-      <div className="border-b border-slate-200 bg-slate-50/90 no-print">
+      <div className="border-b border-indigo-100/80 bg-gradient-to-r from-[#EEFBF7] via-[#F9F4FD] to-[#EEF5FE] no-print">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             {isOnline ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
-                <Wifi className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
+                <Wifi className="h-3.5 w-3.5 text-emerald-600" />
                 ออนไลน์
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700">
-                <WifiOff className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800">
+                <WifiOff className="h-3.5 w-3.5 text-amber-600" />
                 โหมดออฟไลน์ — บันทึกในเครื่องอัตโนมัติ
               </span>
             )}
@@ -976,7 +1029,7 @@ export default function App() {
               <span className="inline-flex items-center gap-1.5 text-slate-700">
                 <Cloud
                   className={`h-3.5 w-3.5 ${
-                    cloudSynced ? 'text-[#0D5C63]' : 'text-amber-600'
+                    cloudSynced ? 'text-sky-600' : 'text-amber-600'
                   }`}
                 />
                 <span>
@@ -1001,10 +1054,10 @@ export default function App() {
 
             {sheetConfig ? (
               <span className="inline-flex items-center gap-1.5 text-slate-700">
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
                 <span>ชีต: {sheetConfig.spreadsheetTitle}</span>
                 {pendingRecords.length > 0 ? (
-                  <span className="font-semibold text-amber-700 tabular-nums">
+                  <span className="font-semibold text-amber-800 tabular-nums">
                     · รอซิงค์ {pendingRecords.length} รายการ
                   </span>
                 ) : (
@@ -1019,8 +1072,8 @@ export default function App() {
             )}
 
             {syncNotice && (
-              <span className="inline-flex items-center gap-1 text-slate-600">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#0D5C63]" />
+              <span className="inline-flex items-center gap-1 font-medium text-teal-800">
+                <CheckCircle2 className="h-3.5 w-3.5 text-teal-600" />
                 {syncNotice}
               </span>
             )}
@@ -1031,9 +1084,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={install}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-[#F1EEFF] px-3 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5 text-indigo-600" />
                 ติดตั้งแอปใช้งานออฟไลน์
               </button>
             )}
@@ -1042,7 +1095,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(true)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+                className="rounded-lg border border-indigo-200 bg-[#F1EEFF] px-3 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap cursor-pointer"
               >
                 วิธีติดตั้งบน iOS
               </button>
@@ -1067,10 +1120,10 @@ export default function App() {
                 type="button"
                 disabled={isSyncing}
                 onClick={handleRequestSyncNow}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D5C63] bg-white px-3 py-1.5 text-xs font-semibold text-[#0D5C63] hover:bg-teal-50 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-[#E6F8F4] px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
+                  className={`h-3.5 w-3.5 text-teal-700 ${isSyncing ? 'animate-spin' : ''}`}
                 />
                 {isSyncing ? 'กำลังซิงค์...' : 'ซิงค์ Google Sheet'}
               </button>
@@ -1079,7 +1132,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSheetsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#EBFAF0] px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap cursor-pointer"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
               ตั้งค่า Google Sheet
@@ -1090,7 +1143,7 @@ export default function App() {
                 type="button"
                 onClick={handleSignOut}
                 title="ออกจากระบบบัญชี Google"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-[#FFF2F4] px-2.5 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100 whitespace-nowrap cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 ออก
@@ -1104,9 +1157,9 @@ export default function App() {
       <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 print:max-w-none print:p-0">
         {/* Shared Cross-Device Sign-In Prompt */}
         {authReady && !user && isOnline && activeTab !== 'form' && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/90 px-4 py-3.5 no-print">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-[#EBF5FF] px-4 py-3.5 no-print">
             <div className="flex items-start gap-2.5">
-              <Users className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />
+              <Users className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
               <div>
                 <p className="text-sm font-bold text-slate-900">
                   เชื่อมต่อฐานข้อมูลกลางเพื่อดูและแก้ไขข้อมูลล่าสุดร่วมกันจากทุกเครื่อง
@@ -1124,22 +1177,22 @@ export default function App() {
         )}
 
         {cloudError && (
-          <div className="mb-5 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 no-print">
+          <div className="mb-5 flex items-center gap-2 rounded-xl border border-amber-300 bg-[#FFF6E6] px-4 py-3 text-xs text-amber-950 no-print">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
             <span>{cloudError}</span>
           </div>
         )}
-        {/* Saved Drafts Recovery Banner */}
+        {/* Saved Drafts Recovery Banner (Highlighted Incomplete Drafts) */}
         {!loadingLocal && activeTab !== 'form' && drafts.length > 0 && (
-          <div className="mb-5 rounded-xl border border-teal-200 bg-teal-50/90 p-4 no-print">
+          <div className="mb-5 rounded-xl border border-amber-200 bg-[#FFF7EC] p-4 no-print">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#0D5C63]">
-                <FileCheck2 className="h-4 w-4 shrink-0" />
+              <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
+                <FileCheck2 className="h-4 w-4 shrink-0 text-amber-700" />
                 <span>
-                  มีร่างแบบสำรวจที่กรอกค้างไว้ในเครื่อง ({drafts.length} รายการ)
+                  มีร่างแบบสำรวจที่ยังกรอกไม่สมบูรณ์ในเครื่อง ({drafts.length} รายการ)
                 </span>
               </div>
-              <span className="text-xs text-slate-600">
+              <span className="text-xs text-amber-800">
                 สามารถกด "กรอกต่อ" เพื่อทำต่อจากจุดเดิมได้ทันที
               </span>
             </div>
@@ -1158,7 +1211,7 @@ export default function App() {
                 return (
                   <div
                     key={draft.record.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-teal-200 bg-white px-3.5 py-2.5"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200/90 bg-white px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-slate-900">
@@ -1173,7 +1226,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleResumeDraft(draft)}
-                        className="rounded-lg bg-[#0D5C63] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#094349] cursor-pointer"
+                        className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer"
                       >
                         กรอกต่อ
                       </button>
@@ -1181,7 +1234,7 @@ export default function App() {
                         type="button"
                         onClick={() => handleDeleteDraftWithConfirm(draft)}
                         aria-label={`ลบร่าง ${name}`}
-                        className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                        className="rounded-lg border border-rose-200 bg-[#FFF5F6] p-1.5 text-rose-600 hover:bg-rose-100 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1368,6 +1421,9 @@ export default function App() {
         onConnectExistingSheet={handleConnectExistingSheet}
         onRequestSyncNow={handleRequestSyncNow}
         onDisconnectSheet={async () => {
+          isSyncingRef.current = false;
+          autoSyncPausedRef.current = false;
+          setIsSyncing(false);
           setSheetConfig(null);
           await saveSheetConfigLocal(null);
         }}

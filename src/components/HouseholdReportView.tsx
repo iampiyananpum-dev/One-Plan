@@ -172,11 +172,11 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
 
   return (
     <div className="space-y-5 print-container">
-      {/* Header & Controls */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 no-print">
+      {/* Pastel Header & Controls */}
+      <div className="rounded-xl border border-indigo-200/80 bg-gradient-to-r from-[#EFF2FF] via-[#F7F2FF] to-[#EEF9FF] p-5 space-y-4 no-print">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs font-medium text-indigo-900/75">
               รายงานผลข้อมูลระดับครัวเรือน (ไม่นับซ้ำ · 1 ครัวเรือนมีผู้ร่วมเรียนรู้ไม่เกิน 2 คน) · อำเภอสะเดา จังหวัดสงขลา
             </p>
             <h1 className="mt-0.5 text-xl font-bold text-slate-900">
@@ -188,9 +188,9 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenLinkModal()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D5C63] bg-teal-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#0D5C63] hover:bg-teal-100 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-[#ECE9FF] px-3.5 py-2 text-xs sm:text-sm font-semibold text-indigo-950 hover:bg-[#DFD9FF] whitespace-nowrap cursor-pointer"
             >
-              <Link2 className="h-4 w-4" />
+              <Link2 className="h-4 w-4 text-indigo-700" />
               การเชื่อมโยงครัวเรือน
             </button>
 
@@ -198,9 +198,9 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
               type="button"
               onClick={() => onExportExcel(filteredHouseholds)}
               disabled={filteredHouseholds.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#DCF6E8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-950 hover:bg-[#CAEED9] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4 text-emerald-700" />
               ส่งออก Excel
             </button>
 
@@ -208,9 +208,9 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
               type="button"
               onClick={handleExportWord}
               disabled={filteredHouseholds.length === 0 || isExportingWord}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-[#DCEEFF] px-3.5 py-2 text-xs sm:text-sm font-semibold text-sky-950 hover:bg-[#C9E3FF] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <FileText className="h-4 w-4" />
+              <FileText className="h-4 w-4 text-sky-700" />
               {isExportingWord ? 'กำลังสร้างไฟล์ Word...' : 'ส่งออก Word (.docx)'}
             </button>
 
@@ -218,15 +218,15 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
               type="button"
               onClick={handlePrint}
               disabled={filteredHouseholds.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#094349] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-[#D8F3EC] px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-950 hover:bg-[#C3EADF] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <Printer className="h-4 w-4" />
+              <Printer className="h-4 w-4 text-teal-800" />
               พิมพ์ PDF
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-indigo-200/60 pt-3">
           <div className="relative min-w-56 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -234,7 +234,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="ค้นหาชื่อผู้ร่วมเรียนรู้ เบอร์โทร ที่อยู่ หรือความเปราะบาง..."
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0D5C63] focus:outline-none"
+              className="w-full rounded-lg border border-indigo-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
             />
           </div>
 
@@ -243,7 +243,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
             onChange={(e) =>
               setUnitFilter(e.target.value as OperationalUnit | 'ทั้งหมด')
             }
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
           >
             <option value="ทั้งหมด">ทุกพื้นที่ใน อ.สะเดา</option>
             {OPERATIONAL_UNITS.map((u) => (
@@ -258,7 +258,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
             onChange={(e) =>
               setTypeFilter(e.target.value as HouseholdTypeFilter)
             }
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
           >
             <option value="ALL">ทุกประเภทครัวเรือน ({allHouseholds.length})</option>
             <option value="LINKED_PAIR">
@@ -272,7 +272,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
       </div>
 
       {printBlockedNotice && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-[#FFF5DF] px-4 py-3 text-xs text-amber-950 no-print">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
@@ -297,7 +297,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
             <button
               type="button"
               onClick={handleExportWord}
-              className="whitespace-nowrap rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 cursor-pointer"
+              className="whitespace-nowrap rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800 cursor-pointer"
             >
               ดาวน์โหลด Word (.docx)
             </button>
@@ -322,66 +322,66 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
         </p>
       </div>
 
-      {/* KPI Row */}
+      {/* Pastel KPI Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-indigo-200/80 bg-[#EFF2FF] p-4 print:bg-white print:border-slate-300">
+          <div className="flex items-center justify-between text-xs font-semibold text-indigo-900">
             <span>จำนวนครัวเรือนรวม</span>
-            <Home className="h-4 w-4 text-[#0D5C63]" />
+            <Home className="h-4 w-4 text-indigo-700" />
           </div>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#0D5C63] tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-bold text-indigo-950 tabular-nums">
             {kpis.totalHouseholds}{' '}
-            <span className="font-sans text-sm font-medium text-slate-600">
+            <span className="font-sans text-sm font-medium text-indigo-800">
               ครัวเรือน
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
+          <p className="mt-1 text-[11px] text-indigo-900/80 tabular-nums">
             เชื่อมโยง 2 คน: {kpis.linkedPairs} · เดี่ยว 1 คน: {kpis.singles} (ผู้ร่วมเรียนรู้ {kpis.totalLearners} คน)
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-sky-200/80 bg-[#EAF5FF] p-4 print:bg-white print:border-slate-300">
+          <div className="flex items-center justify-between text-xs font-semibold text-sky-900">
             <span>สมาชิกในครัวเรือนรวม (ไม่นับซ้ำ)</span>
-            <Users className="h-4 w-4 text-[#0D5C63]" />
+            <Users className="h-4 w-4 text-sky-700" />
           </div>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-bold text-sky-950 tabular-nums">
             {kpis.totalMembers}{' '}
-            <span className="font-sans text-sm font-medium text-slate-600">
+            <span className="font-sans text-sm font-medium text-sky-800">
               คน
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-[11px] text-sky-900/75">
             คำนวณจากฐานข้อมูลระดับครัวเรือน
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-emerald-200/80 bg-[#E8F9F0] p-4 print:bg-white print:border-slate-300">
+          <p className="text-xs font-semibold text-emerald-900">
             รายได้เฉลี่ยระดับครัวเรือน / เดือน
           </p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-950 tabular-nums">
             {kpis.avgIncome.toLocaleString()}{' '}
-            <span className="font-sans text-sm font-medium text-slate-600">
+            <span className="font-sans text-sm font-medium text-emerald-800">
               บ./ด.
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
+          <p className="mt-1 text-[11px] text-emerald-900/80 tabular-nums">
             เฉลี่ยต่อปี {(kpis.avgIncome * 12).toLocaleString()} บาท/ครัวเรือน
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-rose-200/80 bg-[#FFF0F4] p-4 print:bg-white print:border-slate-300">
+          <p className="text-xs font-semibold text-rose-900">
             ครัวเรือนที่มีความเปราะบาง / พึ่งพิง
           </p>
-          <p className="mt-1 font-mono text-2xl font-bold text-rose-700 tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-bold text-rose-900 tabular-nums">
             {kpis.vulnerableCount}{' '}
-            <span className="font-sans text-sm font-medium text-slate-600">
+            <span className="font-sans text-sm font-medium text-rose-800">
               ครัวเรือน
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-[11px] text-rose-900/80">
             รวมทุกประเด็นความเปราะบางในบ้าน
           </p>
         </div>
@@ -393,21 +393,21 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
           ไม่พบข้อมูลครัวเรือนที่ตรงกับเงื่อนไขการค้นหา
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-xl border border-indigo-200/80 bg-white print:border-slate-400">
           <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
+              <thead className="border-b border-indigo-200 bg-[#EAEFFF] text-indigo-950 print:bg-slate-100">
                 <tr>
-                  <th className="w-[18%] px-4 py-3 font-semibold">
+                  <th className="w-[18%] px-4 py-3 font-bold">
                     ครัวเรือน / พื้นที่ / ประเภท
                   </th>
-                  <th className="w-[28%] px-3 py-3 font-semibold">
+                  <th className="w-[28%] px-3 py-3 font-bold">
                     ผู้ร่วมเรียนรู้ในครัวเรือน (ไม่เกิน 2 คน)
                   </th>
-                  <th className="w-[24%] px-3 py-3 font-semibold">
+                  <th className="w-[24%] px-3 py-3 font-bold">
                     การเงิน & ความเปราะบางระดับครัวเรือน
                   </th>
-                  <th className="w-[30%] px-3 py-3 font-semibold">
+                  <th className="w-[30%] px-3 py-3 font-bold">
                     ความต้องการพัฒนา (One Plan & แผนอาชีพ)
                   </th>
                 </tr>
@@ -425,16 +425,40 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                   ]
                     .filter(Boolean)
                     .join(' ');
+                  const hasIncompletePlan = learners.some((person) => {
+                    const cp = normalizeCareerPlan(person.careerPlan);
+                    const hasOnePlan = ONE_PLAN_ASPECT_META.some(
+                      (m) =>
+                        person.onePlan[m.key].currentSituation.trim() ||
+                        person.onePlan[m.key].developmentNeed.trim()
+                    );
+                    const hasCp =
+                      cp.desiredOccupations.length > 0 ||
+                      cp.existingCapitals.length > 0 ||
+                      cp.developmentNeeds.length > 0;
+                    return !hasOnePlan || !hasCp;
+                  });
 
                   return (
-                    <tr key={hh.householdKey} className="hover:bg-slate-50/70">
+                    <tr
+                      key={hh.householdKey}
+                      className={`print:bg-white ${
+                        hh.isLinkedPair
+                          ? 'bg-[#F6F9FF] hover:bg-[#ECF3FF]'
+                          : hasIncompletePlan
+                            ? 'bg-[#FFFBF4] hover:bg-[#FFF3DF]'
+                            : 'hover:bg-slate-50/70'
+                      }`}
+                    >
                       <td className="px-4 py-3 space-y-1.5">
                         <div className="font-bold text-slate-900 tabular-nums">
                           ครัวเรือนที่ {idx + 1}
                         </div>
                         <div
-                          className={`font-semibold ${
-                            hh.isLinkedPair ? 'text-[#0D5C63]' : 'text-slate-600'
+                          className={`inline-block rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                            hh.isLinkedPair
+                              ? 'border-indigo-200 bg-[#E6ECFF] text-indigo-950'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
                           }`}
                         >
                           {hh.isLinkedPair
@@ -451,9 +475,9 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenLinkModal(hh.memberA.id)}
-                          className="mt-1 inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 no-print cursor-pointer"
+                          className="mt-1 inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-[#F2F0FF] px-2.5 py-1 text-[11px] font-semibold text-indigo-950 hover:bg-[#E4DFFF] no-print cursor-pointer"
                         >
-                          <Link2 className="h-3 w-3 text-[#0D5C63]" />
+                          <Link2 className="h-3 w-3 text-indigo-700" />
                           {hh.isLinkedPair ? 'จัดการ/เปลี่ยนคู่เชื่อมโยง' : 'เชื่อมโยงผู้ร่วมเรียนรู้'}
                         </button>
                       </td>
@@ -469,7 +493,12 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <p className="font-bold text-slate-900">
-                                  คนที่ {pIdx + 1}: {formatLearnerFullName(person)}
+                                  <span className="text-slate-600 font-semibold">
+                                    คนที่ {pIdx + 1}:
+                                  </span>{' '}
+                                  <span className="inline-block rounded-md border border-indigo-200 border-l-4 border-l-indigo-500 bg-gradient-to-r from-[#ECEEFF] to-[#E8F6FF] px-2 py-0.5 font-bold text-indigo-950 print:border-0 print:bg-transparent print:px-0">
+                                    {formatLearnerFullName(person)}
+                                  </span>
                                 </p>
                                 <p className="mt-0.5 text-[11px] text-slate-600 tabular-nums">
                                   อายุ {person.age !== '' ? `${person.age} ปี` : '-'} ·
@@ -489,7 +518,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                                 type="button"
                                 onClick={() => onEditRecord(person)}
                                 title="แก้ไขข้อมูลผู้ร่วมเรียนรู้รายนี้"
-                                className="shrink-0 rounded border border-slate-200 p-1 text-[#0D5C63] hover:bg-teal-50 no-print cursor-pointer"
+                                className="shrink-0 rounded border border-teal-200 bg-[#E8FAF5] p-1 text-teal-900 hover:bg-[#D2F2E9] no-print cursor-pointer"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                               </button>
@@ -508,7 +537,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                             <strong>รายจ่ายครัวเรือน:</strong>{' '}
                             {hh.householdMonthlyExpense.toLocaleString()} บ./ด.
                           </div>
-                          <div className="text-rose-700">
+                          <div className={hh.householdDebt > 0 ? 'font-semibold text-rose-700' : 'text-slate-600'}>
                             <strong>หนี้สินรวมครัวเรือน:</strong>{' '}
                             {hh.householdDebt.toLocaleString()} บ.
                           </div>
@@ -519,9 +548,9 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                             ความเปราะบางในครัวเรือน:
                           </span>
                           {hh.vulnerabilities.length === 0 ? (
-                            <p className="text-slate-400">- ไม่มีระบุ -</p>
+                            <p className="font-medium text-amber-800">- ยังไม่ระบุความเปราะบาง -</p>
                           ) : (
-                            <ul className="mt-0.5 space-y-0.5 text-[11px] text-rose-700">
+                            <ul className="mt-0.5 space-y-0.5 text-[11px] font-medium text-rose-800">
                               {hh.vulnerabilities.map((v) => (
                                 <li key={v}>• {v}</li>
                               ))}
@@ -530,7 +559,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                         </div>
 
                         {hh.hasDependents && hh.dependentTypes.length > 0 && (
-                          <div className="text-[11px] text-slate-600">
+                          <div className="rounded border border-orange-200 bg-[#FFF2EA] px-2 py-1 text-[11px] text-orange-950">
                             <strong>ภาระพึ่งพิง:</strong>{' '}
                             {hh.dependentTypes.join(', ')}
                           </div>
@@ -554,7 +583,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                               }`}
                             >
                               {learners.length > 1 && (
-                                <p className="font-bold text-[#0D5C63]">
+                                <p className="font-bold text-indigo-900">
                                   [{formatLearnerFullName(person)}]
                                 </p>
                               )}
@@ -590,8 +619,8 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                               {cp.desiredOccupations.length === 0 &&
                                 cp.developmentNeeds.length === 0 &&
                                 onePlanNeeds.length === 0 && (
-                                  <span className="text-slate-400">
-                                    - ยังไม่ระบุความต้องการพัฒนา -
+                                  <span className="inline-block rounded border border-amber-200 bg-[#FFF5DF] px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                                    ยังไม่ระบุความต้องการพัฒนา / แผนอาชีพ
                                   </span>
                                 )}
                             </div>

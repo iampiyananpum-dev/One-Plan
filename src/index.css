@@ -8,8 +8,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #F6F8F7;
-    color: #142022;
+    background-color: #F4F9FB;
+    color: #16242D;
   }
 
   .tabular-nums {
@@ -28,12 +28,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #BFD4DA;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #9BB8C2;
 }
 
 /* Dedicated A4 Print Stylesheet for Instant PDF Reports */

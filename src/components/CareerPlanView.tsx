@@ -309,11 +309,11 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
 
   return (
     <div className="space-y-5 print-container">
-      {/* Control Header */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 no-print">
+      {/* Pastel Control Header */}
+      <div className="rounded-xl border border-violet-200/80 bg-gradient-to-r from-[#F4EEFF] via-[#EFF5FF] to-[#EEFBF6] p-5 space-y-4 no-print">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs font-medium text-violet-900/75">
               วิเคราะห์ข้อมูลส่งเสริมและพัฒนาอาชีพ รายบุคคล / รายครัวเรือน · อำเภอสะเดา จังหวัดสงขลา
             </p>
             <h1 className="mt-0.5 text-xl font-bold text-slate-900">
@@ -322,14 +322,14 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5">
+            <div className="inline-flex rounded-lg border border-violet-200 bg-white/80 p-0.5">
               <button
                 type="button"
                 onClick={() => setMode('individual')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   mode === 'individual'
-                    ? 'bg-[#0D5C63] text-white'
-                    : 'text-slate-700 hover:bg-white'
+                    ? 'bg-[#E3D8FF] text-violet-950'
+                    : 'text-slate-700 hover:bg-violet-50'
                 }`}
               >
                 <UserCheck className="h-3.5 w-3.5" />
@@ -340,8 +340,8 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                 onClick={() => setMode('analytics')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   mode === 'analytics'
-                    ? 'bg-[#0D5C63] text-white'
-                    : 'text-slate-700 hover:bg-white'
+                    ? 'bg-[#D5F4EA] text-teal-950'
+                    : 'text-slate-700 hover:bg-teal-50'
                 }`}
               >
                 <BarChart3 className="h-3.5 w-3.5" />
@@ -353,9 +353,9 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               type="button"
               onClick={() => onExportExcel(activeRecords)}
               disabled={activeRecords.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#DCF6E8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-950 hover:bg-[#CAEED9] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4 text-emerald-700" />
               ส่งออก Excel
             </button>
 
@@ -366,9 +366,9 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                 (mode === 'individual' ? !selectedRecord : activeRecords.length === 0) ||
                 isExportingWord
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-[#DCEEFF] px-3.5 py-2 text-xs sm:text-sm font-semibold text-sky-950 hover:bg-[#C9E3FF] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <FileText className="h-4 w-4" />
+              <FileText className="h-4 w-4 text-sky-700" />
               {isExportingWord ? 'กำลังสร้างไฟล์ Word...' : 'ส่งออก Word (.docx)'}
             </button>
 
@@ -376,16 +376,16 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               type="button"
               onClick={handlePrint}
               disabled={activeRecords.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-[#D8F3EC] px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-950 hover:bg-[#C3EADF] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <Printer className="h-4 w-4" />
+              <Printer className="h-4 w-4 text-teal-800" />
               พิมพ์ PDF
             </button>
           </div>
         </div>
 
         {/* Search & Filter Strip */}
-        <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-violet-200/60 pt-3">
           <div className="relative min-w-56 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -393,7 +393,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="ค้นหาชื่อผู้ร่วมเรียนรู้ อาชีพ ทุนเดิม หรือสิ่งที่ต้องการพัฒนา..."
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0D5C63] focus:outline-none"
+              className="w-full rounded-lg border border-violet-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-violet-500 focus:outline-none"
             />
           </div>
 
@@ -402,7 +402,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
             onChange={(e) =>
               setUnitFilter(e.target.value as OperationalUnit | 'ทั้งหมด')
             }
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-violet-500 focus:outline-none"
           >
             <option value="ทั้งหมด">ทุกพื้นที่ใน อ.สะเดา</option>
             {OPERATIONAL_UNITS.map((u) => (
@@ -416,7 +416,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
             <select
               value={selectedRecordId}
               onChange={(e) => setSelectedRecordId(e.target.value)}
-              className="min-w-64 max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-[#0D5C63] focus:outline-none"
+              className="min-w-64 max-w-md rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-violet-500 focus:outline-none"
             >
               {activeRecords.length === 0 ? (
                 <option value="">ยังไม่มีข้อมูลแบบสำรวจ</option>
@@ -429,6 +429,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                     cp.developmentNeeds.length;
                   return (
                     <option key={r.id} value={r.id}>
+                      {count === 0 ? '⚠ [ยังไม่มีแผน] ' : ''}
                       {r.fullName || '(ไม่ระบุชื่อ)'} · {r.operationalUnit} (
                       {count > 0 ? `กรอกแล้ว ${count} ข้อ` : 'ยังไม่กรอกแผนอาชีพ'})
                     </option>
@@ -488,17 +489,19 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
       ) : mode === 'individual' && selectedRecord ? (
         <div className="space-y-5">
           {/* Individual Learner Context Card + Save Button */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="rounded-xl border border-violet-200/80 bg-white p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-violet-100 bg-gradient-to-r from-[#F7F3FF] via-[#F2F8FF] to-[#EFFBF6] p-4">
               <div>
-                <div className="text-xs font-semibold text-[#0D5C63]">
+                <div className="text-xs font-semibold text-violet-900">
                   ข้อมูลพื้นฐานประกอบการวิเคราะห์แผนอาชีพ · {selectedRecord.operationalUnit}
                 </div>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">
-                  {selectedRecord.titlePrefix === 'อื่นๆ'
-                    ? selectedRecord.customTitlePrefix
-                    : selectedRecord.titlePrefix}{' '}
-                  {selectedRecord.fullName || '(ยังไม่ระบุชื่อ)'}
+                <h2 className="mt-1.5 text-lg font-bold text-slate-900">
+                  <span className="inline-block rounded-lg border border-violet-200 border-l-4 border-l-violet-500 bg-gradient-to-r from-[#EFE9FF] to-[#E8F4FF] px-3 py-1 font-bold text-violet-950">
+                    {selectedRecord.titlePrefix === 'อื่นๆ'
+                      ? selectedRecord.customTitlePrefix
+                      : selectedRecord.titlePrefix}{' '}
+                    {selectedRecord.fullName || '(ยังไม่ระบุชื่อ)'}
+                  </span>
                 </h2>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
                   <span>
@@ -536,7 +539,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                   </span>
                   <span>
                     ระดับความพร้อม:{' '}
-                    <strong className="text-[#0D5C63]">
+                    <strong className="text-teal-900">
                       กลุ่ม{selectedRecord.readinessLevel}
                     </strong>
                   </span>
@@ -545,12 +548,12 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
 
               <div className="flex flex-wrap items-center gap-2 no-print">
                 {dirty && (
-                  <span className="text-xs font-semibold text-amber-700">
+                  <span className="rounded border border-amber-300 bg-[#FFF3D6] px-2.5 py-1 text-xs font-semibold text-amber-950">
                     มีการแก้ไขที่ยังไม่บันทึก
                   </span>
                 )}
                 {saveToast && (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-[#E4F9EF] px-2.5 py-1 text-xs font-semibold text-emerald-900">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {saveToast}
                   </span>
@@ -559,9 +562,9 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                   type="button"
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#094349] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-teal-300 bg-[#C9F0E6] px-4 py-2 text-xs sm:text-sm font-bold text-teal-950 hover:bg-[#B4E7DA] disabled:opacity-60 whitespace-nowrap cursor-pointer"
                 >
-                  <Save className="h-4 w-4" />
+                  <Save className="h-4 w-4 text-teal-800" />
                   {isSaving ? 'กำลังบันทึก...' : 'บันทึกแผนพัฒนาอาชีพ'}
                 </button>
               </div>
@@ -573,8 +576,8 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
             </div>
 
             {/* Bottom Sticky Save Bar */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 no-print">
-              <div className="text-xs text-slate-600 tabular-nums">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200/80 bg-[#EFFAF6] p-4 no-print">
+              <div className="text-xs text-slate-700 tabular-nums">
                 สรุปแผนของ{' '}
                 <strong className="text-slate-900">
                   {selectedRecord.fullName || '(ไม่ระบุชื่อ)'}
@@ -587,9 +590,9 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-5 py-2 text-sm font-semibold text-white hover:bg-[#094349] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-300 bg-[#C9F0E6] px-5 py-2 text-sm font-bold text-teal-950 hover:bg-[#B4E7DA] disabled:opacity-60 cursor-pointer"
               >
-                <Save className="h-4 w-4" />
+                <Save className="h-4 w-4 text-teal-800" />
                 {isSaving ? 'กำลังบันทึก...' : 'บันทึกแผนพัฒนาอาชีพ'}
               </button>
             </div>
@@ -652,71 +655,71 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
       ) : (
         /* Mode B: Analytics & Household Matrix */
         <div className="space-y-5">
-          {/* Top KPI Row */}
+          {/* Top Pastel KPI Row */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">
+            <div className="rounded-xl border border-teal-200/80 bg-[#E6FAF4] p-4">
+              <p className="text-xs font-semibold text-teal-900">
                 ครัวเรือนที่จัดทำแผนอาชีพแล้ว
               </p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#0D5C63] tabular-nums">
+              <p className="mt-1 font-mono text-2xl font-bold text-teal-950 tabular-nums">
                 {analytics.plannedCount}{' '}
-                <span className="font-sans text-sm font-medium text-slate-500">
+                <span className="font-sans text-sm font-medium text-teal-800">
                   / {activeRecords.length} ราย
                 </span>
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">
+            <div className="rounded-xl border border-sky-200/80 bg-[#EBF5FF] p-4">
+              <p className="text-xs font-semibold text-sky-900">
                 กลุ่มอาชีพที่ต้องการมากที่สุด
               </p>
-              <p className="mt-1 truncate text-sm font-bold text-slate-900">
+              <p className="mt-1 truncate text-sm font-bold text-sky-950">
                 {analytics.occByGroup[0]?.count > 0
                   ? analytics.occByGroup[0].title
                   : '- ยังไม่มีข้อมูล -'}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-0.5 text-xs text-sky-800 tabular-nums">
                 {analytics.occByGroup[0]?.count || 0} ครัวเรือน
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">
+            <div className="rounded-xl border border-amber-200/80 bg-[#FFF7E6] p-4">
+              <p className="text-xs font-semibold text-amber-900">
                 ทุน/ทรัพยากรเดิมที่พบมากที่สุด
               </p>
-              <p className="mt-1 truncate text-sm font-bold text-slate-900">
+              <p className="mt-1 truncate text-sm font-bold text-amber-950">
                 {analytics.capByGroup[0]?.count > 0
                   ? analytics.capByGroup[0].title
                   : '- ยังไม่มีข้อมูล -'}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-0.5 text-xs text-amber-800 tabular-nums">
                 {analytics.capByGroup[0]?.count || 0} ครัวเรือน
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">
+            <div className="rounded-xl border border-violet-200/80 bg-[#F3EEFF] p-4">
+              <p className="text-xs font-semibold text-violet-900">
                 ความต้องการพัฒนาอาชีพอันดับ 1
               </p>
-              <p className="mt-1 truncate text-sm font-bold text-slate-900">
+              <p className="mt-1 truncate text-sm font-bold text-violet-950">
                 {analytics.needByGroup[0]?.count > 0
                   ? analytics.needByGroup[0].title
                   : '- ยังไม่มีข้อมูล -'}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-0.5 text-xs text-violet-800 tabular-nums">
                 {analytics.needByGroup[0]?.count || 0} ครัวเรือน
               </p>
             </div>
           </div>
 
-          {/* 3-Column Group Analysis */}
+          {/* 3-Column Pastel Group Analysis */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {/* Part 1 Analytics */}
-            <section className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Briefcase className="h-4 w-4 text-[#0D5C63]" />
+            {/* Part 1 Analytics (Pastel Mint) */}
+            <section className="rounded-xl border border-teal-200/80 bg-[#ECFAF5] p-5">
+              <div className="flex items-center justify-between border-b border-teal-200/70 pb-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-teal-950">
+                  <Briefcase className="h-4 w-4 text-teal-700" />
                   ส่วนที่ 1: กลุ่มอาชีพที่ต้องการ (9 กลุ่ม)
                 </h2>
               </div>
-              <div className="mt-3 space-y-2.5">
+              <div className="mt-3 space-y-2">
                 {analytics.occByGroup.map((g) => (
                   <button
                     key={g.id}
@@ -726,23 +729,23 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                         prev === g.title ? 'ALL' : g.title
                       )
                     }
-                    className={`w-full text-left rounded-lg p-1.5 transition-colors cursor-pointer ${
+                    className={`w-full text-left rounded-lg border px-2.5 py-1.5 transition-colors cursor-pointer ${
                       analyticsDrillFilter === g.title
-                        ? 'bg-teal-50 ring-1 ring-[#0D5C63]'
-                        : 'hover:bg-slate-50'
+                        ? 'border-teal-500 bg-[#D1F5E8]'
+                        : 'border-teal-100 bg-white/85 hover:border-teal-300 hover:bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="truncate font-medium text-slate-700">
+                      <span className="truncate font-medium text-slate-800">
                         {g.title}
                       </span>
-                      <span className="ml-2 shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                      <span className="ml-2 shrink-0 font-mono font-bold text-teal-900 tabular-nums">
                         {g.count}
                       </span>
                     </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-teal-100">
                       <div
-                        className="h-full bg-[#0D5C63]"
+                        className="h-full bg-[#2EC4B6]"
                         style={{
                           width: `${g.count === 0 ? 0 : Math.max(6, Math.round((g.count / analytics.maxOccGroup) * 100))}%`,
                         }}
@@ -753,15 +756,15 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               </div>
             </section>
 
-            {/* Part 2 Analytics */}
-            <section className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            {/* Part 2 Analytics (Pastel Sage/Pistachio) */}
+            <section className="rounded-xl border border-emerald-200/80 bg-[#EFFAEF] p-5">
+              <div className="flex items-center justify-between border-b border-emerald-200/70 pb-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-emerald-950">
                   <Layers className="h-4 w-4 text-emerald-700" />
                   ส่วนที่ 2: ทุนและทรัพยากรเดิม (6 ด้าน)
                 </h2>
               </div>
-              <div className="mt-3 space-y-3">
+              <div className="mt-3 space-y-2.5">
                 {analytics.capByGroup.map((g) => (
                   <button
                     key={g.id}
@@ -771,23 +774,23 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                         prev === g.title ? 'ALL' : g.title
                       )
                     }
-                    className={`w-full text-left rounded-lg p-1.5 transition-colors cursor-pointer ${
+                    className={`w-full text-left rounded-lg border px-2.5 py-1.5 transition-colors cursor-pointer ${
                       analyticsDrillFilter === g.title
-                        ? 'bg-emerald-50 ring-1 ring-emerald-700'
-                        : 'hover:bg-slate-50'
+                        ? 'border-emerald-500 bg-[#D4F4DC]'
+                        : 'border-emerald-100 bg-white/85 hover:border-emerald-300 hover:bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="truncate font-medium text-slate-700">
+                      <span className="truncate font-medium text-slate-800">
                         {g.title}
                       </span>
-                      <span className="ml-2 shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                      <span className="ml-2 shrink-0 font-mono font-bold text-emerald-900 tabular-nums">
                         {g.count}
                       </span>
                     </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
                       <div
-                        className="h-full bg-emerald-600"
+                        className="h-full bg-[#34D399]"
                         style={{
                           width: `${g.count === 0 ? 0 : Math.max(6, Math.round((g.count / analytics.maxCapGroup) * 100))}%`,
                         }}
@@ -798,15 +801,15 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               </div>
 
               {analytics.topItems.length > 0 && (
-                <div className="mt-4 border-t border-slate-100 pt-3">
-                  <p className="text-xs font-bold text-slate-800">
+                <div className="mt-4 border-t border-emerald-200/70 pt-3">
+                  <p className="text-xs font-bold text-emerald-950">
                     อาชีพย่อยที่ได้รับความสนใจสูงสุด
                   </p>
-                  <div className="mt-1.5 space-y-1 text-xs text-slate-600">
+                  <div className="mt-1.5 space-y-1 text-xs text-slate-700">
                     {analytics.topItems.map(([label, cnt]) => (
                       <div key={label} className="flex justify-between gap-2">
                         <span className="truncate">• {label}</span>
-                        <span className="font-mono font-semibold text-slate-900 tabular-nums shrink-0">
+                        <span className="font-mono font-semibold text-emerald-900 tabular-nums shrink-0">
                           {cnt} ราย
                         </span>
                       </div>
@@ -816,15 +819,15 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               )}
             </section>
 
-            {/* Part 3 Analytics */}
-            <section className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Sparkles className="h-4 w-4 text-sky-700" />
+            {/* Part 3 Analytics (Pastel Lavender-Sky) */}
+            <section className="rounded-xl border border-sky-200/80 bg-[#EEF6FF] p-5">
+              <div className="flex items-center justify-between border-b border-sky-200/70 pb-3">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-sky-950">
+                  <Sparkles className="h-4 w-4 text-sky-600" />
                   ส่วนที่ 3: สิ่งที่ต้องการพัฒนา (6 ด้าน)
                 </h2>
               </div>
-              <div className="mt-3 space-y-3">
+              <div className="mt-3 space-y-2.5">
                 {analytics.needByGroup.map((g) => (
                   <button
                     key={g.id}
@@ -834,23 +837,23 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                         prev === g.title ? 'ALL' : g.title
                       )
                     }
-                    className={`w-full text-left rounded-lg p-1.5 transition-colors cursor-pointer ${
+                    className={`w-full text-left rounded-lg border px-2.5 py-1.5 transition-colors cursor-pointer ${
                       analyticsDrillFilter === g.title
-                        ? 'bg-sky-50 ring-1 ring-sky-700'
-                        : 'hover:bg-slate-50'
+                        ? 'border-sky-500 bg-[#D6EAFF]'
+                        : 'border-sky-100 bg-white/85 hover:border-sky-300 hover:bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="truncate font-medium text-slate-700">
+                      <span className="truncate font-medium text-slate-800">
                         {g.title}
                       </span>
-                      <span className="ml-2 shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                      <span className="ml-2 shrink-0 font-mono font-bold text-sky-900 tabular-nums">
                         {g.count}
                       </span>
                     </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-sky-100">
                       <div
-                        className="h-full bg-sky-600"
+                        className="h-full bg-[#60A5FA]"
                         style={{
                           width: `${g.count === 0 ? 0 : Math.max(6, Math.round((g.count / analytics.maxNeedGroup) * 100))}%`,
                         }}
@@ -861,15 +864,15 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               </div>
 
               {analytics.topNeedItems.length > 0 && (
-                <div className="mt-4 border-t border-slate-100 pt-3">
-                  <p className="text-xs font-bold text-slate-800">
+                <div className="mt-4 border-t border-sky-200/70 pt-3">
+                  <p className="text-xs font-bold text-sky-950">
                     ประเด็นสนับสนุนที่ต้องการมากที่สุด
                   </p>
-                  <div className="mt-1.5 space-y-1 text-xs text-slate-600">
+                  <div className="mt-1.5 space-y-1 text-xs text-slate-700">
                     {analytics.topNeedItems.map(([label, cnt]) => (
                       <div key={label} className="flex justify-between gap-2">
                         <span className="truncate">• {label}</span>
-                        <span className="font-mono font-semibold text-slate-900 tabular-nums shrink-0">
+                        <span className="font-mono font-semibold text-sky-900 tabular-nums shrink-0">
                           {cnt} ราย
                         </span>
                       </div>
@@ -881,21 +884,21 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
           </div>
 
           {/* Drill-down Table */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+          <div className="overflow-hidden rounded-xl border border-violet-200/80 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-200 bg-[#F4EEFF] px-5 py-3.5">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-violet-950">
                   ตารางสรุปแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคลและครัวเรือน ({drillFilteredRecords.length} รายการ)
                 </h3>
-                <p className="text-xs text-slate-500">
-                  คลิกหมวดหมู่ด้านบนหรือเลือกตัวกรองเพื่อดูเฉพาะกลุ่มเป้าหมายที่ตรงกัน
+                <p className="text-xs text-violet-900/75">
+                  คลิกหมวดหมู่ด้านบนหรือเลือกตัวกรองเพื่อดูเฉพาะกลุ่มเป้าหมายที่ตรงกัน (แถวสีครีมอ่อน = ยังไม่ได้จัดทำแผนอาชีพ)
                 </p>
               </div>
               <div className="flex items-center gap-2 no-print">
                 <select
                   value={analyticsDrillFilter}
                   onChange={(e) => setAnalyticsDrillFilter(e.target.value)}
-                  className="max-w-72 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+                  className="max-w-72 rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-violet-500 focus:outline-none"
                 >
                   <option value="ALL">แสดงทุกหมวดหมู่</option>
                   {allCategoryTitles.map((title) => (
@@ -909,19 +912,19 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
 
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
+                <thead className="border-b border-violet-200 bg-[#FAF6FF] text-violet-950">
                   <tr>
-                    <th className="w-[18%] px-4 py-3 font-semibold">ผู้ร่วมเรียนรู้ / พื้นที่</th>
-                    <th className="w-[26%] px-3 py-3 font-semibold">
+                    <th className="w-[18%] px-4 py-3 font-bold">ผู้ร่วมเรียนรู้ / พื้นที่</th>
+                    <th className="w-[26%] px-3 py-3 font-bold">
                       1. อาชีพสำหรับการพัฒนาและสร้างรายได้
                     </th>
-                    <th className="w-[24%] px-3 py-3 font-semibold">
+                    <th className="w-[24%] px-3 py-3 font-bold">
                       2. ทุนหรือทรัพยากรที่มีอยู่เดิม
                     </th>
-                    <th className="w-[24%] px-3 py-3 font-semibold">
+                    <th className="w-[24%] px-3 py-3 font-bold">
                       3. ความต้องการพัฒนาอาชีพ
                     </th>
-                    <th className="w-[8%] px-3 py-3 text-right font-semibold no-print">
+                    <th className="w-[8%] px-3 py-3 text-right font-bold no-print">
                       จัดการ
                     </th>
                   </tr>
@@ -929,14 +932,25 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                 <tbody className="divide-y divide-slate-200 align-top">
                   {drillFilteredRecords.map((rec) => {
                     const cp = normalizeCareerPlan(rec.careerPlan);
+                    const hasAnyCareerPlan =
+                      cp.desiredOccupations.length > 0 ||
+                      cp.existingCapitals.length > 0 ||
+                      cp.developmentNeeds.length > 0;
                     const prefix =
                       rec.titlePrefix === 'อื่นๆ'
                         ? rec.customTitlePrefix
                         : rec.titlePrefix;
                     return (
-                      <tr key={rec.id} className="hover:bg-slate-50/70">
+                      <tr
+                        key={rec.id}
+                        className={
+                          hasAnyCareerPlan
+                            ? 'hover:bg-[#F7FAFF]'
+                            : 'bg-[#FFF9EE] hover:bg-[#FFF0D6]'
+                        }
+                      >
                         <td className="px-4 py-3">
-                          <div className="font-bold text-slate-900">
+                          <div className="inline-block rounded-md border border-teal-200 border-l-4 border-l-teal-500 bg-gradient-to-r from-[#E0F8F1] to-[#EBF5FF] px-2.5 py-0.5 font-bold text-teal-950">
                             {prefix} {rec.fullName || '(ไม่ระบุชื่อ)'}
                           </div>
                           <div className="mt-0.5 text-slate-500">
@@ -945,10 +959,15 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                           <div className="mt-1 text-[11px] text-slate-600 tabular-nums">
                             รายได้ปัจจุบัน: {rec.learnerMonthlyIncome.toLocaleString()} บ./ด.
                           </div>
+                          {!hasAnyCareerPlan && (
+                            <span className="mt-1 inline-block rounded border border-amber-300 bg-[#FFF0D2] px-1.5 py-0.5 text-[11px] font-semibold text-amber-950">
+                              ยังไม่มีแผนอาชีพ
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-3">
                           {cp.desiredOccupations.length === 0 ? (
-                            <span className="text-slate-400">- ยังไม่ระบุ -</span>
+                            <span className="text-amber-800/80 font-medium">- ยังไม่ระบุ -</span>
                           ) : (
                             <ul className="space-y-1 text-slate-700">
                               {cp.desiredOccupations.map((x) => (
@@ -964,7 +983,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                         </td>
                         <td className="px-3 py-3">
                           {cp.existingCapitals.length === 0 ? (
-                            <span className="text-slate-400">- ยังไม่ระบุ -</span>
+                            <span className="text-amber-800/80 font-medium">- ยังไม่ระบุ -</span>
                           ) : (
                             <ul className="space-y-1 text-slate-700">
                               {cp.existingCapitals.map((x) => (
@@ -980,7 +999,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                         </td>
                         <td className="px-3 py-3">
                           {cp.developmentNeeds.length === 0 ? (
-                            <span className="text-slate-400">- ยังไม่ระบุ -</span>
+                            <span className="text-amber-800/80 font-medium">- ยังไม่ระบุ -</span>
                           ) : (
                             <ul className="space-y-1 text-slate-700">
                               {cp.developmentNeeds.map((x) => (
@@ -994,7 +1013,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                             </ul>
                           )}
                           {cp.businessGoalSummary && (
-                            <p className="mt-1.5 border-t border-slate-100 pt-1 text-[11px] text-[#0D5C63]">
+                            <p className="mt-1.5 border-t border-slate-100 pt-1 text-[11px] text-teal-800">
                               เป้าหมาย: {cp.businessGoalSummary}
                             </p>
                           )}
@@ -1006,7 +1025,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                               setSelectedRecordId(rec.id);
                               setMode('individual');
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#0D5C63] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0D5C63] hover:bg-teal-50 whitespace-nowrap cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-[#F2ECFF] px-2.5 py-1.5 text-xs font-semibold text-violet-950 hover:bg-[#E4D9FF] whitespace-nowrap cursor-pointer"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                             จัดทำแผน

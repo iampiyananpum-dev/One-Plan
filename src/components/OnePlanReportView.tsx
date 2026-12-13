@@ -106,10 +106,10 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
 
   return (
     <div className="space-y-5 print-container">
-      {/* Control Bar (Hidden when printing) */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 lg:flex-row lg:items-center no-print">
+      {/* Pastel Control Bar (Hidden when printing) */}
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-200/80 bg-gradient-to-r from-[#ECFAF3] via-[#F2F9FF] to-[#EEF8F5] p-5 lg:flex-row lg:items-center no-print">
         <div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs font-medium text-emerald-900/75">
             สรุปข้อมูลสถานการณ์ครัวเรือนยากจนข้ามรุ่น 7 ด้าน · อำเภอสะเดา จังหวัดสงขลา
           </p>
           <h1 className="mt-0.5 text-xl font-bold text-slate-900">
@@ -125,7 +125,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="ค้นหาชื่อ หรือคำใน One Plan..."
-              className="w-52 rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0D5C63] focus:outline-none"
+              className="w-52 rounded-lg border border-emerald-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none"
             />
           </div>
 
@@ -135,7 +135,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
               setUnitFilter(e.target.value as OperationalUnit | 'ทั้งหมด');
               setSelectedRecordId('ALL');
             }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
           >
             <option value="ทั้งหมด">ทุกพื้นที่</option>
             {OPERATIONAL_UNITS.map((u) => (
@@ -148,7 +148,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
           <select
             value={selectedRecordId}
             onChange={(e) => setSelectedRecordId(e.target.value)}
-            className="max-w-52 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#0D5C63] focus:outline-none"
+            className="max-w-52 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
           >
             <option value="ALL">แสดงทุกครัวเรือน ({activeRecords.length})</option>
             {activeRecords.map((r) => (
@@ -162,9 +162,9 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             type="button"
             onClick={() => onExportExcel(displayRecords)}
             disabled={displayRecords.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#DCF6E8] px-3.5 py-2 text-sm font-semibold text-emerald-950 hover:bg-[#CAEED9] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 text-emerald-700" />
             ส่งออก Excel
           </button>
 
@@ -172,9 +172,9 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             type="button"
             onClick={handleExportWord}
             disabled={displayRecords.length === 0 || isExportingWord}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-[#DCEEFF] px-3.5 py-2 text-sm font-semibold text-sky-950 hover:bg-[#C9E3FF] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="h-4 w-4 text-sky-700" />
             {isExportingWord ? 'กำลังสร้างไฟล์ Word...' : 'ส่งออก Word (.docx)'}
           </button>
 
@@ -182,16 +182,16 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             type="button"
             onClick={handlePrint}
             disabled={displayRecords.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D5C63] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#094349] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-[#C9F0E6] px-3.5 py-2 text-sm font-semibold text-teal-950 hover:bg-[#B4E7DA] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
-            <Printer className="h-4 w-4" />
+            <Printer className="h-4 w-4 text-teal-800" />
             พิมพ์รายงาน PDF ทันที
           </button>
         </div>
       </div>
 
       {printBlockedNotice && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-[#FFF5DF] px-4 py-3 text-xs text-amber-950 no-print">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
@@ -216,7 +216,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             <button
               type="button"
               onClick={handleExportWord}
-              className="whitespace-nowrap rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 cursor-pointer"
+              className="whitespace-nowrap rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800 cursor-pointer"
             >
               ดาวน์โหลด Word (.docx)
             </button>
@@ -250,6 +250,11 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             ]
               .filter(Boolean)
               .join(' ');
+            const filledAspectsCount = ONE_PLAN_ASPECT_META.filter(
+              (m) =>
+                record.onePlan[m.key].currentSituation.trim() ||
+                record.onePlan[m.key].developmentNeed.trim()
+            ).length;
 
             return (
               <article
@@ -258,19 +263,28 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                   recIndex > 0 ? 'print-break-before' : ''
                 }`}
               >
-                {/* Report Header matching reference image */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-300 bg-[#FCE8D5] px-5 py-3 print:rounded-none">
+                {/* Report Header matching reference image in soft pastel peach */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-300 bg-[#FFE9D6] px-5 py-3 print:rounded-none">
                   <h2 className="text-base font-bold text-slate-900 sm:text-lg">
                     สรุปข้อมูลสถานการณ์ครัวเรือนยากจนข้ามรุ่น 7 ด้าน ใช้ข้อมูล One Plan
                   </h2>
-                  <div className="flex items-center gap-3 text-xs text-slate-700">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-800">
+                    <span
+                      className={`rounded border px-2 py-0.5 font-semibold tabular-nums no-print ${
+                        filledAspectsCount < 7
+                          ? 'border-amber-300 bg-[#FFF5DF] text-amber-950'
+                          : 'border-emerald-300 bg-[#E4F9EF] text-emerald-950'
+                      }`}
+                    >
+                      บันทึกแล้ว {filledAspectsCount}/7 ด้าน
+                    </span>
                     <span>
                       หน่วยดำเนินการ: <strong>{record.operationalUnit}</strong> อ.สะเดา จ.สงขลา
                     </span>
                     <button
                       type="button"
                       onClick={() => onEditRecord(record)}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-400 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50 no-print cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-300 bg-[#E6FAF5] px-2.5 py-1 text-xs font-semibold text-teal-950 hover:bg-[#CFF2E9] no-print cursor-pointer"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       แก้ไขเคสนี้
@@ -281,7 +295,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                 <div className="overflow-x-auto print:overflow-visible">
                   <table className="w-full border-collapse text-left text-xs sm:text-sm">
                     <thead>
-                      <tr className="bg-slate-50 text-center font-bold text-slate-900">
+                      <tr className="bg-[#F3F8FC] text-center font-bold text-slate-900 print:bg-slate-50">
                         <th className="w-[19%] border border-slate-300 px-3 py-2.5">
                           ผู้ร่วมเรียนรู้
                         </th>
@@ -302,6 +316,8 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                     <tbody>
                       {ONE_PLAN_ASPECT_META.map((aspect, idx) => {
                         const aspectData = record.onePlan[aspect.key];
+                        const missingSituation = !aspectData.currentSituation.trim();
+                        const missingNeed = !aspectData.developmentNeed.trim();
                         return (
                           <tr key={aspect.key} className="align-top">
                             {idx === 0 && (
@@ -311,8 +327,10 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                               >
                                 <div className="space-y-1.5">
                                   <p>
-                                    <strong>ชื่อ:</strong> {prefix}{' '}
-                                    {record.fullName || '-'}
+                                    <strong>ชื่อ:</strong>{' '}
+                                    <span className="inline-block rounded-md border border-teal-200 border-l-4 border-l-teal-500 bg-gradient-to-r from-[#DFF8F1] to-[#EAF5FF] px-2 py-0.5 font-bold text-teal-950 print:border-0 print:bg-transparent print:px-0">
+                                      {prefix} {record.fullName || '-'}
+                                    </span>
                                   </p>
                                   {record.learnerCharacteristic && (
                                     <p>
@@ -422,9 +440,9 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                                       ความเปราะบาง (สูงสุด 3 ข้อ):
                                     </p>
                                     {record.vulnerabilities.length === 0 ? (
-                                      <p className="text-slate-400">- ยังไม่ระบุ -</p>
+                                      <p className="font-medium text-amber-800">- ยังไม่ระบุ -</p>
                                     ) : (
-                                      <ul className="mt-1 space-y-0.5 text-rose-700 font-medium">
+                                      <ul className="mt-1 space-y-0.5 text-rose-800 font-medium">
                                         {record.vulnerabilities.map((v) => (
                                           <li key={v}>• {v}</li>
                                         ))}
@@ -480,16 +498,38 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                               </td>
                             )}
 
-                            <td className="border border-slate-300 bg-slate-50/70 px-3 py-2.5 font-semibold text-slate-900">
+                            <td className="border border-slate-300 bg-[#F7FAFD] px-3 py-2.5 font-semibold text-slate-900 print:bg-slate-50">
                               {aspect.number}.{aspect.label}
                             </td>
-                            <td className="border border-slate-300 px-3 py-2.5 text-xs leading-relaxed text-slate-800 whitespace-pre-line">
-                              {aspectData.currentSituation || '-'}
+                            <td
+                              className={`border border-slate-300 px-3 py-2.5 text-xs leading-relaxed whitespace-pre-line print:bg-white ${
+                                missingSituation
+                                  ? 'bg-[#FFF9EC] text-amber-900'
+                                  : 'text-slate-800'
+                              }`}
+                            >
+                              {aspectData.currentSituation || (
+                                <span className="font-medium text-amber-800 print:text-slate-400">
+                                  - ยังไม่ได้บันทึกสถานการณ์ -
+                                </span>
+                              )}
                             </td>
-                            <td className="border border-slate-300 px-3 py-2.5 text-xs leading-relaxed text-slate-800 whitespace-pre-line">
-                              <div>{aspectData.developmentNeed || '-'}</div>
+                            <td
+                              className={`border border-slate-300 px-3 py-2.5 text-xs leading-relaxed whitespace-pre-line print:bg-white ${
+                                missingNeed
+                                  ? 'bg-[#FFF9EC] text-amber-900'
+                                  : 'text-slate-800'
+                              }`}
+                            >
+                              <div>
+                                {aspectData.developmentNeed || (
+                                  <span className="font-medium text-amber-800 print:text-slate-400">
+                                    - ยังไม่ได้ระบุความต้องการ -
+                                  </span>
+                                )}
+                              </div>
                               {aspectData.partners && aspectData.partners.length > 0 && (
-                                <div className="mt-1.5 border-t border-slate-200/80 pt-1 text-[11px] font-medium text-[#0D5C63]">
+                                <div className="mt-1.5 border-t border-slate-200/80 pt-1 text-[11px] font-medium text-teal-800">
                                   <strong>ภาคี:</strong> {aspectData.partners.join(', ')}
                                 </div>
                               )}

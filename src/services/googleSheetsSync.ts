@@ -17,40 +17,80 @@ export function extractSpreadsheetId(input: string): string {
   return trimmed;
 }
 
+const DEFAULT_FETCH_TIMEOUT_MS = 20000;
+
 async function sheetsFetch(url: string, options: RequestInit = {}) {
   const token = await getAccessToken();
   if (!token) {
     throw new Error('AUTH_REQUIRED');
   }
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-  });
-  if (res.status === 401) {
-    clearAccessToken();
-    throw new Error('AUTH_EXPIRED');
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), DEFAULT_FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+    });
+    if (res.status === 401) {
+      clearAccessToken();
+      throw new Error('AUTH_EXPIRED');
+    }
+    if (!res.ok) {
+      const errBody = await res.text();
+      if (res.status === 404) {
+        throw new Error('ไม่พบไฟล์ Google Sheet นี้ (อาจถูกลบหรือย้ายไปถังขยะแล้ว)');
+      }
+      throw new Error(`Google Sheets API Error (${res.status}): ${errBody}`);
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : {};
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('การเชื่อมต่อ Google Sheets ใช้เวลานานเกินกำหนด กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
   }
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`Google Sheets API Error (${res.status}): ${errBody}`);
-  }
-  return res.json();
 }
 
 export async function findExistingAppSpreadsheets(): Promise<
-  Array<{ id: string; name: string; modifiedTime: string }>
+  Array<{ id: string; name: string; modifiedTime: string; webViewLink?: string }>
 > {
   const query = encodeURIComponent(
     "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false"
   );
   const data = await sheetsFetch(
-    `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=20`
+    `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,modifiedTime,webViewLink)&orderBy=modifiedTime desc&pageSize=30`
   );
   return data.files || [];
+}
+
+export async function trashSpreadsheetFile(spreadsheetId: string): Promise<void> {
+  const id = extractSpreadsheetId(spreadsheetId);
+  if (!id) throw new Error('รหัสสเปรดชีตไม่ถูกต้อง');
+  try {
+    await sheetsFetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ trashed: true }),
+      }
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('403')) {
+      throw new Error(
+        'ไม่สามารถลบไฟล์นี้จากแอปได้ เนื่องจากไม่ได้ถูกสร้างจากระบบนี้ (สามารถลบได้โดยตรงใน Google Drive)'
+      );
+    }
+    throw err;
+  }
 }
 
 export async function createDatabaseSpreadsheet(
@@ -325,24 +365,48 @@ function buildChildrenRows(records: SurveyRecord[]): (string | number)[][] {
   return [header, ...rows];
 }
 
-async function writeTabValues(
+async function writeAllTabsBatched(
   spreadsheetId: string,
-  tabName: string,
-  values: (string | number)[][]
+  records: SurveyRecord[]
 ) {
-  const encodedTab = encodeURIComponent(`'${tabName}'`);
+  const encodedId = encodeURIComponent(spreadsheetId);
   await sheetsFetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedTab}!A1:AZ:clear`,
-    { method: 'POST' }
-  );
-  await sheetsFetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedTab}!A1?valueInputOption=USER_ENTERED`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodedId}/values:batchClear`,
     {
-      method: 'PUT',
+      method: 'POST',
       body: JSON.stringify({
-        range: `'${tabName}'!A1`,
-        majorDimension: 'ROWS',
-        values,
+        ranges: [
+          `'${SHEET_TAB_SURVEYS}'!A1:AZ`,
+          `'${SHEET_TAB_ONEPLAN}'!A1:AZ`,
+          `'${SHEET_TAB_CHILDREN}'!A1:AZ`,
+        ],
+      }),
+    }
+  );
+
+  await sheetsFetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodedId}/values:batchUpdate`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        valueInputOption: 'USER_ENTERED',
+        data: [
+          {
+            range: `'${SHEET_TAB_SURVEYS}'!A1`,
+            majorDimension: 'ROWS',
+            values: buildSurveyRows(records),
+          },
+          {
+            range: `'${SHEET_TAB_ONEPLAN}'!A1`,
+            majorDimension: 'ROWS',
+            values: buildOnePlanRows(records),
+          },
+          {
+            range: `'${SHEET_TAB_CHILDREN}'!A1`,
+            majorDimension: 'ROWS',
+            values: buildChildrenRows(records),
+          },
+        ],
       }),
     }
   );
@@ -420,22 +484,8 @@ export async function syncSurveysWithGoogleSheet(
     (r) => !r.deleted
   );
 
-  // 4. เขียนข้อมูลล่าสุดลง Google Sheets ทั้ง 3 แท็บ
-  await writeTabValues(
-    spreadsheetId,
-    SHEET_TAB_SURVEYS,
-    buildSurveyRows(finalActiveRecords)
-  );
-  await writeTabValues(
-    spreadsheetId,
-    SHEET_TAB_ONEPLAN,
-    buildOnePlanRows(finalActiveRecords)
-  );
-  await writeTabValues(
-    spreadsheetId,
-    SHEET_TAB_CHILDREN,
-    buildChildrenRows(finalActiveRecords)
-  );
+  // 4. เขียนข้อมูลล่าสุดลง Google Sheets ทั้ง 3 แท็บแบบ Batch (เร็วกว่าเดิม 3 เท่า)
+  await writeAllTabsBatched(spreadsheetId, finalActiveRecords);
 
   return finalActiveRecords;
 }
