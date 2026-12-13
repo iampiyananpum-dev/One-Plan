@@ -847,9 +847,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F2FBF8] via-[#FAF6FD] to-[#F1F7FE] text-[#16242D]">
+    <div className="min-h-screen bg-gradient-to-br from-[#C8E4DF] via-[#D8D3EE] to-[#C6DCF5] text-slate-950">
       {/* Primary Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
-      <header className="border-b border-teal-100/90 bg-white/95 backdrop-blur-xs no-print">
+      <header className="border-b-2 border-teal-300 bg-[#F2FAF8]/95 backdrop-blur-xs no-print">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
           <button
             type="button"
@@ -1006,7 +1006,7 @@ export default function App() {
       </header>
 
       {/* Secondary Workspace Toolbar: Connectivity, Google Sheets Sync & PWA Install */}
-      <div className="border-b border-indigo-100/80 bg-gradient-to-r from-[#EEFBF7] via-[#F9F4FD] to-[#EEF5FE] no-print">
+      <div className="border-b border-indigo-200 bg-gradient-to-r from-[#D5EFE8] via-[#E3DBF5] to-[#D4E6FA] no-print">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             {isOnline ? (
@@ -1157,14 +1157,14 @@ export default function App() {
       <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 print:max-w-none print:p-0">
         {/* Shared Cross-Device Sign-In Prompt */}
         {authReady && !user && isOnline && activeTab !== 'form' && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-[#EBF5FF] px-4 py-3.5 no-print">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-300 bg-[#D6EAFE] px-4 py-3.5 shadow-xs no-print">
             <div className="flex items-start gap-2.5">
-              <Users className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
+              <Users className="mt-0.5 h-5 w-5 shrink-0 text-sky-800" />
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-slate-950">
                   เชื่อมต่อฐานข้อมูลกลางเพื่อดูและแก้ไขข้อมูลล่าสุดร่วมกันจากทุกเครื่อง
                 </p>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-800">
                   เข้าสู่ระบบด้วยบัญชี Google เพียงครั้งเดียวบนอุปกรณ์นี้ เพื่อดึงข้อมูลล่าสุดจากทีมงานและซิงค์การแก้ไขแบบเรียลไทม์ข้ามเครื่องอัตโนมัติ (ระหว่างออฟไลน์ยังบันทึกในเครื่องได้ตามปกติ)
                 </p>
               </div>
@@ -1177,16 +1177,16 @@ export default function App() {
         )}
 
         {cloudError && (
-          <div className="mb-5 flex items-center gap-2 rounded-xl border border-amber-300 bg-[#FFF6E6] px-4 py-3 text-xs text-amber-950 no-print">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+          <div className="mb-5 flex items-center gap-2 rounded-xl border border-amber-400 bg-[#FDE8C4] px-4 py-3 text-xs font-medium text-amber-950 shadow-xs no-print">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-800" />
             <span>{cloudError}</span>
           </div>
         )}
         {/* Saved Drafts Recovery Banner (Highlighted Incomplete Drafts) */}
         {!loadingLocal && activeTab !== 'form' && drafts.length > 0 && (
-          <div className="mb-5 rounded-xl border border-amber-200 bg-[#FFF7EC] p-4 no-print">
+          <div className="mb-5 rounded-xl border border-amber-300 bg-[#FCEBCE] p-4 shadow-xs no-print">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
+              <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
                 <FileCheck2 className="h-4 w-4 shrink-0 text-amber-700" />
                 <span>
                   มีร่างแบบสำรวจที่ยังกรอกไม่สมบูรณ์ในเครื่อง ({drafts.length} รายการ)

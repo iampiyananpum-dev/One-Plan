@@ -107,12 +107,12 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
   return (
     <div className="space-y-5 print-container">
       {/* Pastel Control Bar (Hidden when printing) */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-200/80 bg-gradient-to-r from-[#ECFAF3] via-[#F2F9FF] to-[#EEF8F5] p-5 lg:flex-row lg:items-center no-print">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-300 bg-gradient-to-r from-[#CBEFD9] via-[#D2E8FE] to-[#CCEFE5] p-5 shadow-xs lg:flex-row lg:items-center no-print">
         <div>
-          <p className="text-xs font-medium text-emerald-900/75">
+          <p className="text-xs font-semibold text-emerald-950/85">
             สรุปข้อมูลสถานการณ์ครัวเรือนยากจนข้ามรุ่น 7 ด้าน · อำเภอสะเดา จังหวัดสงขลา
           </p>
-          <h1 className="mt-0.5 text-xl font-bold text-slate-900">
+          <h1 className="mt-0.5 text-xl font-bold text-slate-950">
             รายงาน One Plan 7 ด้าน (ดึงข้อมูลจากแบบสำรวจอัตโนมัติ)
           </h1>
         </div>
@@ -162,9 +162,9 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             type="button"
             onClick={() => onExportExcel(displayRecords)}
             disabled={displayRecords.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#DCF6E8] px-3.5 py-2 text-sm font-semibold text-emerald-950 hover:bg-[#CAEED9] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-[#C7EED9] px-3.5 py-2 text-sm font-semibold text-emerald-950 hover:bg-[#B4E5CB] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
-            <Download className="h-4 w-4 text-emerald-700" />
+            <Download className="h-4 w-4 text-emerald-800" />
             ส่งออก Excel
           </button>
 
@@ -172,9 +172,9 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             type="button"
             onClick={handleExportWord}
             disabled={displayRecords.length === 0 || isExportingWord}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-[#DCEEFF] px-3.5 py-2 text-sm font-semibold text-sky-950 hover:bg-[#C9E3FF] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-[#C7E2FE] px-3.5 py-2 text-sm font-semibold text-sky-950 hover:bg-[#B2D6FC] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
-            <FileText className="h-4 w-4 text-sky-700" />
+            <FileText className="h-4 w-4 text-sky-800" />
             {isExportingWord ? 'กำลังสร้างไฟล์ Word...' : 'ส่งออก Word (.docx)'}
           </button>
 
@@ -182,9 +182,9 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
             type="button"
             onClick={handlePrint}
             disabled={displayRecords.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-[#C9F0E6] px-3.5 py-2 text-sm font-semibold text-teal-950 hover:bg-[#B4E7DA] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-400 bg-[#B2E8DA] px-3.5 py-2 text-sm font-bold text-teal-950 hover:bg-[#9DDFCE] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
-            <Printer className="h-4 w-4 text-teal-800" />
+            <Printer className="h-4 w-4 text-teal-900" />
             พิมพ์รายงาน PDF ทันที
           </button>
         </div>
@@ -264,16 +264,16 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                 }`}
               >
                 {/* Report Header matching reference image in soft pastel peach */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-300 bg-[#FFE9D6] px-5 py-3 print:rounded-none">
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-300 bg-[#FAD5B5] px-5 py-3 print:rounded-none print:bg-slate-100">
+                  <h2 className="text-base font-bold text-slate-950 sm:text-lg">
                     สรุปข้อมูลสถานการณ์ครัวเรือนยากจนข้ามรุ่น 7 ด้าน ใช้ข้อมูล One Plan
                   </h2>
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-800">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-900">
                     <span
-                      className={`rounded border px-2 py-0.5 font-semibold tabular-nums no-print ${
+                      className={`rounded border px-2 py-0.5 font-bold tabular-nums no-print ${
                         filledAspectsCount < 7
-                          ? 'border-amber-300 bg-[#FFF5DF] text-amber-950'
-                          : 'border-emerald-300 bg-[#E4F9EF] text-emerald-950'
+                          ? 'border-amber-400 bg-[#FCE5B5] text-amber-950'
+                          : 'border-emerald-400 bg-[#C7EEDB] text-emerald-950'
                       }`}
                     >
                       บันทึกแล้ว {filledAspectsCount}/7 ด้าน
@@ -284,7 +284,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onEditRecord(record)}
-                      className="inline-flex items-center gap-1 rounded-md border border-teal-300 bg-[#E6FAF5] px-2.5 py-1 text-xs font-semibold text-teal-950 hover:bg-[#CFF2E9] no-print cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-400 bg-[#C7EFE4] px-2.5 py-1 text-xs font-bold text-teal-950 hover:bg-[#B3E5D7] no-print cursor-pointer"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       แก้ไขเคสนี้
@@ -295,7 +295,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                 <div className="overflow-x-auto print:overflow-visible">
                   <table className="w-full border-collapse text-left text-xs sm:text-sm">
                     <thead>
-                      <tr className="bg-[#F3F8FC] text-center font-bold text-slate-900 print:bg-slate-50">
+                      <tr className="bg-[#DAEAF8] text-center font-bold text-slate-950 print:bg-slate-50">
                         <th className="w-[19%] border border-slate-300 px-3 py-2.5">
                           ผู้ร่วมเรียนรู้
                         </th>
@@ -328,7 +328,7 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                                 <div className="space-y-1.5">
                                   <p>
                                     <strong>ชื่อ:</strong>{' '}
-                                    <span className="inline-block rounded-md border border-teal-200 border-l-4 border-l-teal-500 bg-gradient-to-r from-[#DFF8F1] to-[#EAF5FF] px-2 py-0.5 font-bold text-teal-950 print:border-0 print:bg-transparent print:px-0">
+                                    <span className="inline-block rounded-md border border-teal-300 border-l-4 border-l-teal-600 bg-gradient-to-r from-[#C9EFE5] to-[#CFE8FE] px-2 py-0.5 font-bold text-teal-950 print:border-0 print:bg-transparent print:px-0">
                                       {prefix} {record.fullName || '-'}
                                     </span>
                                   </p>
@@ -498,18 +498,18 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                               </td>
                             )}
 
-                            <td className="border border-slate-300 bg-[#F7FAFD] px-3 py-2.5 font-semibold text-slate-900 print:bg-slate-50">
+                            <td className="border border-slate-300 bg-[#E6EFF8] px-3 py-2.5 font-bold text-slate-950 print:bg-slate-50">
                               {aspect.number}.{aspect.label}
                             </td>
                             <td
                               className={`border border-slate-300 px-3 py-2.5 text-xs leading-relaxed whitespace-pre-line print:bg-white ${
                                 missingSituation
-                                  ? 'bg-[#FFF9EC] text-amber-900'
-                                  : 'text-slate-800'
+                                  ? 'bg-[#FDEFD2] text-amber-950'
+                                  : 'text-slate-900'
                               }`}
                             >
                               {aspectData.currentSituation || (
-                                <span className="font-medium text-amber-800 print:text-slate-400">
+                                <span className="font-semibold text-amber-900 print:text-slate-400">
                                   - ยังไม่ได้บันทึกสถานการณ์ -
                                 </span>
                               )}
@@ -517,8 +517,8 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                             <td
                               className={`border border-slate-300 px-3 py-2.5 text-xs leading-relaxed whitespace-pre-line print:bg-white ${
                                 missingNeed
-                                  ? 'bg-[#FFF9EC] text-amber-900'
-                                  : 'text-slate-800'
+                                  ? 'bg-[#FDEFD2] text-amber-950'
+                                  : 'text-slate-900'
                               }`}
                             >
                               <div>

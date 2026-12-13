@@ -51,11 +51,11 @@ const SPECIAL_TAG_TONE_CLASSES: Record<
   RecordHighlightInfo['specialBadges'][number]['tone'],
   string
 > = {
-  lavender: 'border-violet-200 bg-[#F2ECFF] text-violet-900',
-  sky: 'border-sky-200 bg-[#E6F3FF] text-sky-900',
-  peach: 'border-orange-200 bg-[#FFEFE4] text-orange-950',
-  mint: 'border-emerald-200 bg-[#E4F9EF] text-emerald-950',
-  rose: 'border-rose-200 bg-[#FFE8EE] text-rose-950',
+  lavender: 'border-violet-300 bg-[#E4DAFE] text-violet-950',
+  sky: 'border-sky-300 bg-[#CFE7FE] text-sky-950',
+  peach: 'border-orange-300 bg-[#FADAC8] text-orange-950',
+  mint: 'border-emerald-300 bg-[#C7EEDB] text-emerald-950',
+  rose: 'border-rose-300 bg-[#FAD4DF] text-rose-950',
 };
 
 export const SurveyListView: React.FC<SurveyListViewProps> = ({
@@ -219,19 +219,19 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Pastel Header & Search/Categorization Controls */}
-      <div className="rounded-xl border border-sky-200/80 bg-gradient-to-r from-[#EEF7FF] via-[#F5F2FF] to-[#EEFBF6] p-5 space-y-4">
+      <div className="rounded-xl border border-sky-300 bg-gradient-to-r from-[#CEE6FE] via-[#DFD8FE] to-[#CBEFE4] p-5 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">
+            <h1 className="text-xl font-bold text-slate-950">
               ฐานข้อมูลผู้ร่วมเรียนรู้และแบบสำรวจครัวเรือน
             </h1>
-            <p className="text-xs text-slate-600 tabular-nums">
+            <p className="text-xs font-medium text-slate-800 tabular-nums">
               พบทั้งหมด {filtered.length} รายการ (จากทั้งหมด {activeRecords.length} รายการ)
               <span className="mx-1.5" aria-hidden="true">
                 ·
               </span>
-              <span className="font-semibold text-amber-800">
-                แถวสีครีมอ่อน = ข้อมูลยังไม่สมบูรณ์หรือพบจุดตรวจสอบ
+              <span className="font-bold text-amber-950">
+                แถวสีครีมทอง = ข้อมูลยังไม่สมบูรณ์หรือพบจุดตรวจสอบ
               </span>
             </p>
           </div>
@@ -241,9 +241,9 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                 type="button"
                 onClick={() => onOpenLinkModal()}
                 disabled={activeRecords.length < 2}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-[#ECE9FF] px-3.5 py-2 text-sm font-semibold text-indigo-950 hover:bg-[#E0DAFF] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-[#DCD6FE] px-3.5 py-2 text-sm font-semibold text-indigo-950 hover:bg-[#CEC5FC] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Link2 className="h-4 w-4 text-indigo-700" />
+                <Link2 className="h-4 w-4 text-indigo-800" />
                 การเชื่อมโยงครัวเรือน
               </button>
             )}
@@ -251,17 +251,17 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
               type="button"
               onClick={() => onExportExcel(filtered)}
               disabled={filtered.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#DCF6E8] px-3.5 py-2 text-sm font-semibold text-emerald-950 hover:bg-[#CBEFD9] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-[#C7EED9] px-3.5 py-2 text-sm font-semibold text-emerald-950 hover:bg-[#B4E5CB] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="h-4 w-4 text-emerald-700" />
+              <Download className="h-4 w-4 text-emerald-800" />
               ส่งออก Excel ({filtered.length})
             </button>
             <button
               type="button"
               onClick={onCreateNew}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-300 bg-[#C9F0E6] px-4 py-2 text-sm font-bold text-teal-950 hover:bg-[#B4E7DA] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-400 bg-[#B2E8DA] px-4 py-2 text-sm font-bold text-teal-950 hover:bg-[#9DDFCE] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Plus className="h-4 w-4 text-teal-800" />
+              <Plus className="h-4 w-4 text-teal-900" />
               เพิ่มแบบสำรวจใหม่
             </button>
           </div>
@@ -386,7 +386,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
               <option value="60+">ช่วงอายุ: 60 ปีขึ้นไป (ผู้สูงอายุ)</option>
             </select>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-[#FFF4DC] px-3 py-1.5 text-xs font-semibold text-amber-950">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-400 bg-[#FCE5B5] px-3 py-1.5 text-xs font-bold text-amber-950">
               <input
                 type="checkbox"
                 checked={onlyAnomalies}
@@ -400,7 +400,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
           <button
             type="button"
             onClick={resetFilters}
-            className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
           >
             ล้างตัวกรองทั้งหมด
           </button>
@@ -408,15 +408,15 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
       </div>
 
       {/* Records Table */}
-      <div className="overflow-hidden rounded-xl border border-sky-200/80 bg-white">
+      <div className="overflow-hidden rounded-xl border border-sky-300 bg-white shadow-xs">
         {filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">
+          <div className="p-10 text-center text-sm text-slate-600">
             ไม่พบข้อมูลผู้ร่วมเรียนรู้ที่ตรงกับเงื่อนไข
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-sky-200 bg-[#E6F2FF] text-xs font-bold text-sky-950">
+              <thead className="border-b border-sky-300 bg-[#CEE4FE] text-xs font-bold text-sky-950">
                 <tr>
                   <th className="px-4 py-3">ผู้ร่วมเรียนรู้ / กลุ่มข้อมูลเฉพาะ</th>
                   <th className="px-3 py-3">พื้นที่</th>
@@ -426,7 +426,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                   <th className="px-4 py-3 text-right">จัดการ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/80">
+              <tbody className="divide-y divide-slate-200">
                 {filtered.map((rec) => {
                   const info = highlightByRecordId.get(rec.id);
                   const recAnomalies = info?.anomalies || [];
@@ -442,16 +442,16 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                       key={rec.id}
                       className={`align-top transition-colors ${
                         isIncomplete
-                          ? 'bg-[#FFF9F0] hover:bg-[#FFF2DF]'
-                          : 'bg-white hover:bg-[#F4FBFF]'
+                          ? 'bg-[#FDEFD4] hover:bg-[#FCE2B4]'
+                          : 'bg-white hover:bg-[#E7F4FE]'
                       }`}
                     >
                       <td className="px-4 py-3">
                         <div
                           className={`inline-block rounded-md border border-l-4 px-2.5 py-1 text-sm font-bold ${
                             rec.targetGroup === 'eef_scholarship_household'
-                              ? 'border-indigo-200 border-l-indigo-500 bg-gradient-to-r from-[#ECE8FF] to-[#E6F3FF] text-indigo-950'
-                              : 'border-teal-200 border-l-teal-500 bg-gradient-to-r from-[#DCF8F0] to-[#E8F4FF] text-teal-950'
+                              ? 'border-indigo-300 border-l-indigo-600 bg-gradient-to-r from-[#DFD8FE] to-[#CFE6FE] text-indigo-950'
+                              : 'border-teal-300 border-l-teal-600 bg-gradient-to-r from-[#C6EFE4] to-[#CFE6FE] text-teal-950'
                           }`}
                         >
                           {prefix} {rec.fullName || '(ยังไม่ระบุชื่อ)'}

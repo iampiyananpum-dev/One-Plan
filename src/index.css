@@ -8,8 +8,24 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #F4F9FB;
-    color: #16242D;
+    background-color: #D2E3EC;
+    color: #0B1520;
+  }
+
+  label {
+    color: #0F172A;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    color: #0B1520;
+    border-color: #94A3B8;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #64748B;
   }
 
   .tabular-nums {
@@ -19,8 +35,8 @@
 
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -28,12 +44,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #BFD4DA;
+  background: #8FAEC0;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9BB8C2;
+  background: #6F93A8;
 }
 
 /* Dedicated A4 Print Stylesheet for Instant PDF Reports */

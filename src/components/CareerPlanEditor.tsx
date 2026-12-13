@@ -106,8 +106,8 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
     );
 
     return (
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-start gap-2.5">
             <div
               className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${accentBg} ${accentText}`}
@@ -115,14 +115,14 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
               {icon}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 sm:text-base">
+              <h3 className="text-sm font-bold text-slate-950 sm:text-base">
                 ส่วนที่ {partNumber}. {partTitle}
               </h3>
-              <p className="text-xs text-slate-500">{partSubtitle}</p>
+              <p className="text-xs text-slate-600">{partSubtitle}</p>
             </div>
           </div>
 
-          <div className="text-xs font-semibold text-slate-700 tabular-nums">
+          <div className="text-xs font-bold text-slate-800 tabular-nums">
             เลือกแล้ว{' '}
             <span className="font-mono text-sm font-bold text-[#0D5C63]">
               {selectedList.length}
@@ -141,12 +141,12 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
             return (
               <div
                 key={group.id}
-                className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50/50"
+                className="overflow-hidden rounded-lg border border-slate-300 bg-[#F3F7FB]"
               >
                 <button
                   type="button"
                   onClick={() => toggleGroupCollapse(group.id)}
-                  className="flex w-full items-center justify-between gap-2 bg-slate-100/80 px-3.5 py-2.5 text-left hover:bg-slate-100 cursor-pointer"
+                  className="flex w-full items-center justify-between gap-2 bg-[#E5EEF7] px-3.5 py-2.5 text-left hover:bg-[#D8E5F2] cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
                     {isCollapsed ? (
@@ -255,7 +255,7 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
   return (
     <div className="space-y-4">
       {/* Top Part Selector & Quick Summary Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-[#E5EEF6] p-3.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all' as const, label: `แสดงทั้ง 3 ส่วน (${totalSelected})` },
@@ -318,7 +318,7 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
 
       {/* Selected Summary Strip (Compact overview when items chosen) */}
       {!compact && totalSelected > 0 && (
-        <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+        <div className="rounded-xl border border-teal-300 bg-[#D2F2E8] p-4">
           <div className="flex items-center gap-2 text-xs font-bold text-[#0D5C63]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>สรุปหัวข้อที่เลือกไว้แล้ว ({totalSelected} รายการ)</span>
@@ -388,7 +388,7 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
           'desiredOccupations',
           CAREER_OCCUPATION_GROUPS,
           'border-[#0D5C63]',
-          'bg-teal-50/70',
+          'bg-[#D1F2E8]',
           'text-[#0D5C63]',
           <Briefcase className="h-4 w-4" />
         )}
@@ -402,8 +402,8 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
           'existingCapitals',
           CAREER_CAPITAL_GROUPS,
           'border-emerald-700',
-          'bg-emerald-50/70',
-          'text-emerald-700',
+          'bg-[#D2F2DC]',
+          'text-emerald-800',
           <Layers className="h-4 w-4" />
         )}
 
@@ -416,13 +416,13 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
           'developmentNeeds',
           CAREER_DEVELOPMENT_NEED_GROUPS,
           'border-sky-700',
-          'bg-sky-50/70',
-          'text-sky-700',
+          'bg-[#D2E8FD]',
+          'text-sky-800',
           <Sparkles className="h-4 w-4" />
         )}
 
       {/* Business / Career Plan Summary Note */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs">
         <label className="flex items-center gap-2 text-xs font-bold text-slate-800 sm:text-sm">
           <Target className="h-4 w-4 text-[#0D5C63]" />
           สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน (ถ้ามี)

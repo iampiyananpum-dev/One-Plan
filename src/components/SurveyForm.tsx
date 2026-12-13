@@ -728,25 +728,25 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6 pb-12">
       {/* Sticky Top Pastel Action Bar */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200/80 bg-gradient-to-r from-[#EFFAF7]/95 via-[#F3F7FF]/95 to-[#FBF5FF]/95 px-5 py-3.5 shadow-xs backdrop-blur-xs">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-300 bg-gradient-to-r from-[#C8EBE2] via-[#D3E3FB] to-[#E3D9FC] px-5 py-3.5 shadow-sm backdrop-blur-xs">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={handleBackClick}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-white whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             กลับ
           </button>
           <div>
-            <h1 className="text-base font-bold text-slate-900 sm:text-lg">
+            <h1 className="text-base font-bold text-slate-950 sm:text-lg">
               {isEditing
                 ? `แก้ไขแบบสำรวจ: ${form.fullName || 'ไม่ระบุชื่อ'}`
                 : 'บันทึกแบบสำรวจผู้ร่วมเรียนรู้และ One Plan ใหม่'}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-800">
               <span>พื้นที่อำเภอสะเดา จังหวัดสงขลา</span>
-              <span className="inline-flex items-center gap-1 font-medium text-teal-800">
+              <span className="inline-flex items-center gap-1 font-semibold text-teal-950">
                 <Clock className="h-3 w-3" />
                 {formattedDraftTime
                   ? `บันทึกร่างอัตโนมัติแล้วเมื่อ ${formattedDraftTime} น.`
@@ -758,7 +758,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           {manualDraftToast && (
-            <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-[#E4F9EF] px-2.5 py-1 text-xs font-semibold text-emerald-900">
+            <span className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-[#C7F2DD] px-2.5 py-1 text-xs font-bold text-emerald-950">
               <CheckCircle2 className="h-3.5 w-3.5" />
               บันทึกร่างแล้ว
             </span>
@@ -773,8 +773,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
             }}
             className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs sm:text-sm font-semibold cursor-pointer ${
               form.hasHouseholdLink && form.linkedLearnerId
-                ? 'border-indigo-300 bg-[#E7E5FF] text-indigo-950'
-                : 'border-indigo-200 bg-[#F2F0FF] text-indigo-900 hover:bg-[#E7E5FF]'
+                ? 'border-indigo-400 bg-[#D0CAFF] text-indigo-950'
+                : 'border-indigo-300 bg-[#E0DCFF] text-indigo-950 hover:bg-[#D0CAFF]'
             }`}
           >
             <Link2 className="h-4 w-4 shrink-0" />
@@ -783,23 +783,23 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
           <button
             type="button"
             onClick={handleManualDraftClick}
-            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-[#FFF3DC] px-3.5 py-2 text-xs sm:text-sm font-semibold text-amber-950 hover:bg-[#FFE8BE] cursor-pointer"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-[#FBE0A3] px-3.5 py-2 text-xs sm:text-sm font-semibold text-amber-950 hover:bg-[#F8D382] cursor-pointer"
           >
-            <FileCheck2 className="h-4 w-4 shrink-0 text-amber-700" />
+            <FileCheck2 className="h-4 w-4 shrink-0 text-amber-800" />
             บันทึกร่าง
           </button>
           <button
             type="button"
             onClick={handleDiscardClick}
-            className="whitespace-nowrap shrink-0 rounded-lg border border-rose-200 bg-[#FFF0F3] px-3.5 py-2 text-xs sm:text-sm font-medium text-rose-900 hover:bg-[#FFE0E6] cursor-pointer"
+            className="whitespace-nowrap shrink-0 rounded-lg border border-rose-300 bg-[#FAD4DD] px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-950 hover:bg-[#F6BECB] cursor-pointer"
           >
             ยกเลิก
           </button>
           <button
             type="submit"
-            className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 rounded-lg border border-teal-300 bg-[#C9F0E6] px-5 py-2 text-xs sm:text-sm font-bold text-teal-950 hover:bg-[#B4E7DA] cursor-pointer"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-2 rounded-lg border border-teal-400 bg-[#A9E4D5] px-5 py-2 text-xs sm:text-sm font-bold text-teal-950 hover:bg-[#90DAC7] cursor-pointer"
           >
-            <Save className="h-4 w-4 shrink-0 text-teal-800" />
+            <Save className="h-4 w-4 shrink-0 text-teal-900" />
             บันทึกข้อมูลแบบสำรวจ
           </button>
         </div>
@@ -807,9 +807,9 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
 
       {/* Restored Draft Notice */}
       {restoredFromDraftAt && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-[#EAF9F5] px-4 py-3 text-xs text-teal-950">
-          <div className="flex items-center gap-2 font-medium">
-            <FileCheck2 className="h-4 w-4 shrink-0 text-teal-700" />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-300 bg-[#D1F2E9] px-4 py-3 text-xs text-teal-950 shadow-xs">
+          <div className="flex items-center gap-2 font-semibold">
+            <FileCheck2 className="h-4 w-4 shrink-0 text-teal-800" />
             <span>
               กู้คืนข้อมูลร่างที่กรอกค้างไว้เรียบร้อยแล้ว (บันทึกร่างล่าสุดเมื่อ{' '}
               {new Date(restoredFromDraftAt).toLocaleString('th-TH', {
@@ -824,19 +824,19 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
 
       {/* Live Anomaly & Completeness Highlight Banner */}
       {liveAnomalies.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-[#FFF5DF] p-4">
+        <div className="rounded-xl border border-amber-400 bg-[#FDE7BA] p-4 shadow-xs">
           <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
-            <AlertTriangle className="h-4 w-4 text-amber-700" />
+            <AlertTriangle className="h-4 w-4 text-amber-800" />
             จุดสังเกตข้อมูลที่ยังไม่สมบูรณ์หรือควรตรวจสอบ ({liveAnomalies.length} จุด)
           </div>
           <ul className="mt-2 grid grid-cols-1 gap-1.5 text-xs text-amber-950 md:grid-cols-2">
             {liveAnomalies.map((a) => (
               <li
                 key={a.id}
-                className={`flex items-start gap-1.5 rounded-md border px-2.5 py-1 ${
+                className={`flex items-start gap-1.5 rounded-md border px-2.5 py-1.5 ${
                   a.severity === 'error'
-                    ? 'border-rose-200 bg-[#FFEBF0] text-rose-950'
-                    : 'border-amber-200 bg-white/75 text-amber-950'
+                    ? 'border-rose-300 bg-[#FFDCE5] text-rose-950'
+                    : 'border-amber-300 bg-white/90 text-amber-950'
                 }`}
               >
                 <span className="font-bold shrink-0">
@@ -850,8 +850,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       )}
 
       {/* Section 0: พื้นที่ดำเนินงาน & กลุ่มเป้าหมาย (Pastel Sky Mint) */}
-      <section className="rounded-xl border border-sky-200/80 bg-[#F7FBFF] p-6">
-        <h2 className="border-b border-sky-200/70 pb-3 text-base font-bold text-sky-950">
+      <section className="rounded-xl border border-sky-300 bg-[#DCEBFC] p-6 shadow-xs">
+        <h2 className="border-b border-sky-300/80 pb-3 text-base font-bold text-sky-950">
           พื้นที่ดำเนินงานและประเภทกลุ่มผู้ร่วมเรียนรู้
         </h2>
 
@@ -924,7 +924,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       {/* Section 0.5: การเชื่อมโยงครัวเรือน (Pastel Lavender) */}
       <section
         id="household-link-section"
-        className="rounded-xl border border-indigo-200/80 bg-[#F6F5FF] p-6 space-y-4"
+        className="rounded-xl border border-indigo-300 bg-[#E3DFFD] p-6 space-y-4 shadow-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
@@ -1128,12 +1128,12 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       </section>
 
       {/* Section 1: ข้อมูลทั่วไปผู้ร่วมเรียนรู้ */}
-      <section className="rounded-xl border border-teal-200/80 bg-white p-6 space-y-6">
-        <div className="-mx-6 -mt-6 rounded-t-xl border-b border-teal-200/70 bg-[#ECFAF5] px-6 py-4">
+      <section className="rounded-xl border border-teal-300 bg-white p-6 space-y-6 shadow-xs">
+        <div className="-mx-6 -mt-6 rounded-t-xl border-b border-teal-300 bg-[#CBECE3] px-6 py-4">
           <h2 className="text-base font-bold text-teal-950">
             ส่วนที่ 1: ข้อมูลทั่วไปผู้ร่วมเรียนรู้
           </h2>
-          <p className="text-xs text-teal-900/75">
+          <p className="text-xs font-medium text-teal-950/85">
             แบบสำรวจข้อมูลของผู้ร่วมเรียนรู้ โครงการส่งเสริมการเรียนรู้สำหรับประชากรวัยแรงงานนอกระบบ (ปี 2569)
           </p>
         </div>
@@ -1395,7 +1395,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-900">
                 บ้านเลขที่
               </label>
               <input
@@ -1412,7 +1412,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-900">
                 หมู่ที่
               </label>
               <input
@@ -1429,7 +1429,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-900">
                 ซอย
               </label>
               <input
@@ -1446,7 +1446,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-900">
                 ถนน
               </label>
               <input
@@ -1466,7 +1466,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-900">
                 จังหวัด *
               </label>
               <select
@@ -1489,7 +1489,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-900">
                 อำเภอ / เขต *
               </label>
               <select
@@ -1517,7 +1517,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-900">
                 ตำบล / แขวง *
               </label>
               <select
@@ -1546,7 +1546,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
 
             <div>
               <div className="flex items-center justify-between">
-                <label className="block text-[11px] font-medium text-slate-600">
+                <label className="block text-xs font-semibold text-slate-900">
                   รหัสไปรษณีย์
                 </label>
                 {selectedSubdistrictObj && (
@@ -1970,8 +1970,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       </section>
 
       {/* Section 1.11 - 1.14: อาชีพ และการเงินบุคคล/ครัวเรือน */}
-      <section className="rounded-xl border border-amber-200/80 bg-white p-6 space-y-6">
-        <div className="-mx-6 -mt-6 rounded-t-xl border-b border-amber-200/70 bg-[#FFF8EB] px-6 py-4">
+      <section className="rounded-xl border border-amber-300 bg-white p-6 space-y-6 shadow-xs">
+        <div className="-mx-6 -mt-6 rounded-t-xl border-b border-amber-300 bg-[#FCE7C2] px-6 py-4">
           <h2 className="text-base font-bold text-amber-950">
             อาชีพปัจจุบัน รายได้-รายจ่าย หนี้สิน เงินออม และความช่วยเหลือปี 2569
           </h2>
@@ -2697,13 +2697,13 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       </section>
 
       {/* Section 2: ความเปราะบาง (เลือกได้ 3 ข้อ) และระดับความพร้อม */}
-      <section className="rounded-xl border border-orange-200/80 bg-white p-6 space-y-5">
-        <div className="-mx-6 -mt-6 flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-orange-200/70 bg-[#FFF3EE] px-6 py-4">
+      <section className="rounded-xl border border-orange-300 bg-white p-6 space-y-5 shadow-xs">
+        <div className="-mx-6 -mt-6 flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-orange-300 bg-[#FCDFD2] px-6 py-4">
           <div>
             <h2 className="text-base font-bold text-orange-950">
               ส่วนที่ 2: ลักษณะความเปราะบาง (เลือกได้สูงสุด 3 ข้อ) และระดับความพร้อม
             </h2>
-            <p className="text-xs text-orange-900/80">
+            <p className="text-xs font-medium text-orange-950/85">
               เลือกแล้ว {form.vulnerabilities.length} / 3 ข้อ
               {form.vulnerabilities.length === 0 ? ' (กรุณาเลือกอย่างน้อย 1 ข้อ)' : ''}
             </p>
@@ -2808,13 +2808,13 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       </section>
 
       {/* Section 3: สถานการณ์ครัวเรือน 7 ด้าน (ตาราง One Plan - Pastel Mint & Amber Missing Highlight) */}
-      <section className="rounded-xl border border-emerald-200/80 bg-white p-6 space-y-4">
-        <div className="-mx-6 -mt-6 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-emerald-200/70 bg-[#ECF9F2] px-6 py-4">
+      <section className="rounded-xl border border-emerald-300 bg-white p-6 space-y-4 shadow-xs">
+        <div className="-mx-6 -mt-6 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-emerald-300 bg-[#D0F0DF] px-6 py-4">
           <div>
             <h2 className="text-base font-bold text-emerald-950">
               ส่วนที่ 3: สถานการณ์ครัวเรือน 7 ด้าน (ตาราง One Plan)
             </h2>
-            <p className="text-xs text-emerald-900/80">
+            <p className="text-xs font-medium text-emerald-950/85">
               บันทึกสถานการณ์ปัจจุบันและความต้องการ/สิ่งที่ต้องพัฒนาทั้ง 7 ด้าน (ช่องสีครีมอ่อน = ยังไม่ได้กรอกข้อมูล)
             </p>
           </div>
@@ -2822,16 +2822,16 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
           <button
             type="button"
             onClick={handlePrefillOnePlanFromSurvey}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-300 bg-[#D2F3EA] px-3 py-1.5 text-xs font-bold text-teal-950 hover:bg-[#BFEADF] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-400 bg-[#B6EBDC] px-3 py-1.5 text-xs font-bold text-teal-950 hover:bg-[#9CE2CE] cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5 text-teal-800" />
+            <Sparkles className="h-3.5 w-3.5 text-teal-900" />
             ดึงข้อมูลการเงิน/อาชีพ/บุตร เติมลงช่องว่างอัตโนมัติ
           </button>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-emerald-200">
+        <div className="overflow-x-auto rounded-lg border border-emerald-300">
           <table className="w-full border-collapse text-left text-sm">
-            <thead className="bg-[#DDF5E8] text-xs font-bold text-emerald-950">
+            <thead className="bg-[#BEE8D2] text-xs font-bold text-emerald-950">
               <tr>
                 <th className="w-[18%] border-b border-r border-emerald-200 px-3 py-2.5">
                   ประเด็น (7 ด้าน)
@@ -3010,8 +3010,8 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       </section>
 
       {/* Section 4: อาชีพที่สนใจ / พี่เลี้ยง / ภาคี */}
-      <section className="rounded-xl border border-sky-200/80 bg-white p-6 space-y-5">
-        <div className="-mx-6 -mt-6 rounded-t-xl border-b border-sky-200/70 bg-[#EEF6FF] px-6 py-4">
+      <section className="rounded-xl border border-sky-300 bg-white p-6 space-y-5 shadow-xs">
+        <div className="-mx-6 -mt-6 rounded-t-xl border-b border-sky-300 bg-[#D6E8FC] px-6 py-4">
           <h2 className="text-base font-bold text-sky-950">
             ส่วนที่ 4: อาชีพที่สนใจ ความต้องการพัฒนา พี่เลี้ยง และภาคีเครือข่าย
           </h2>
@@ -3211,12 +3211,12 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       </section>
 
       {/* ส่วนที่ 5: แผนอาชีพ / แผนพัฒนาธุรกิจ (รายบุคคล / รายครัวเรือน - Pastel Lavender) */}
-      <section className="rounded-xl border border-violet-200/80 bg-white p-5 sm:p-6">
-        <div className="-mx-5 -mt-5 sm:-mx-6 sm:-mt-6 rounded-t-xl border-b border-violet-200/70 bg-[#F4EEFF] px-5 py-4 sm:px-6">
+      <section className="rounded-xl border border-violet-300 bg-white p-5 sm:p-6 shadow-xs">
+        <div className="-mx-5 -mt-5 sm:-mx-6 sm:-mt-6 rounded-t-xl border-b border-violet-300 bg-[#E3D8FD] px-5 py-4 sm:px-6">
           <h2 className="text-base font-bold text-violet-950">
             ส่วนที่ 5: แผนอาชีพและแผนพัฒนาธุรกิจ (รายบุคคล / รายครัวเรือน)
           </h2>
-          <p className="mt-0.5 text-xs text-violet-900/75">
+          <p className="mt-0.5 text-xs font-medium text-violet-950/85">
             บันทึกกลุ่มอาชีพที่ต้องการ ทุน/ทรัพยากรที่มีอยู่เดิม และความต้องการพัฒนาอาชีพ (สามารถข้ามหรือมาจัดทำ/วิเคราะห์เพิ่มเติมภายหลังที่เมนู "แผนพัฒนาอาชีพ" ได้)
           </p>
         </div>
@@ -3232,9 +3232,9 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
       </section>
 
       {/* Bottom Pastel Save Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200/80 bg-gradient-to-r from-[#EFFAF7] via-[#F2F8FF] to-[#F7F3FF] p-4">
-        <div className="flex items-center gap-2 text-xs text-slate-700">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-700" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-300 bg-gradient-to-r from-[#C8EBE2] via-[#D3E3FB] to-[#E3D9FC] p-4 shadow-sm">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-900">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-800" />
           <span>
             ระบบบันทึกร่างอัตโนมัติลงเครื่องตลอดเวลา (รองรับออฟไลน์) · กด "บันทึกข้อมูลแบบสำรวจ" เมื่อกรอกครบถ้วน
           </span>
@@ -3243,23 +3243,23 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
           <button
             type="button"
             onClick={handleManualDraftClick}
-            className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-[#FFF3DC] px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-[#FFE8BE] cursor-pointer"
+            className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-[#FBE0A3] px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-[#F8D382] cursor-pointer"
           >
-            <FileCheck2 className="h-4 w-4 text-amber-700" />
+            <FileCheck2 className="h-4 w-4 text-amber-800" />
             บันทึกร่างไว้ก่อน
           </button>
           <button
             type="button"
             onClick={handleDiscardClick}
-            className="whitespace-nowrap rounded-lg border border-rose-200 bg-[#FFF0F3] px-4 py-2 text-sm font-medium text-rose-900 hover:bg-[#FFE0E6] cursor-pointer"
+            className="whitespace-nowrap rounded-lg border border-rose-300 bg-[#FAD4DD] px-4 py-2 text-sm font-semibold text-rose-950 hover:bg-[#F6BECB] cursor-pointer"
           >
             ยกเลิก
           </button>
           <button
             type="submit"
-            className="whitespace-nowrap inline-flex items-center gap-2 rounded-lg border border-teal-300 bg-[#C9F0E6] px-5 py-2 text-sm font-bold text-teal-950 hover:bg-[#B4E7DA] cursor-pointer"
+            className="whitespace-nowrap inline-flex items-center gap-2 rounded-lg border border-teal-400 bg-[#A9E4D5] px-5 py-2 text-sm font-bold text-teal-950 hover:bg-[#90DAC7] cursor-pointer"
           >
-            <Save className="h-4 w-4 text-teal-800" />
+            <Save className="h-4 w-4 text-teal-900" />
             บันทึกข้อมูลแบบสำรวจ
           </button>
         </div>

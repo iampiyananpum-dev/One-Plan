@@ -359,31 +359,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-6 print-container">
       {/* Header Banner & Interactive Display Controls */}
-      <div className="rounded-xl border border-teal-200/80 bg-gradient-to-r from-[#EAF9F4] via-[#F7F1FE] to-[#EAF4FF] p-5 space-y-4">
+      <div className="rounded-xl border border-teal-300 bg-gradient-to-r from-[#CBECE2] via-[#E1D8FB] to-[#CCE3FC] p-5 space-y-4 shadow-xs">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-800">
               <span>กองทุนเพื่อความเสมอภาคทางการศึกษา (กสศ.)</span>
               <span aria-hidden="true">·</span>
               <span>อำเภอสะเดา จังหวัดสงขลา</span>
               <span aria-hidden="true">·</span>
               <span>คลิกข้อมูลหรือชาร์จเพื่อเปิดดูแหล่งข้อมูลหลักได้ทันที</span>
             </div>
-            <h1 className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
+            <h1 className="mt-1 text-xl font-bold text-slate-950 sm:text-2xl">
               Dashboard ภาพรวมผู้ร่วมเรียนรู้และแผนพัฒนาอาชีพ
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 no-print">
             {/* Display Mode Toggle: Chart vs Table */}
-            <div className="inline-flex rounded-lg border border-teal-200 bg-white/90 p-0.5">
+            <div className="inline-flex rounded-lg border border-teal-300 bg-white p-0.5">
               <button
                 type="button"
                 onClick={() => setDisplayMode('chart')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   displayMode === 'chart'
                     ? 'bg-teal-600 text-white'
-                    : 'text-slate-600 hover:bg-teal-50 hover:text-teal-900'
+                    : 'text-slate-700 hover:bg-teal-50 hover:text-teal-900'
                 }`}
               >
                 <BarChart3 className="h-3.5 w-3.5" />
@@ -395,7 +395,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   displayMode === 'table'
                     ? 'bg-violet-600 text-white'
-                    : 'text-slate-600 hover:bg-violet-50 hover:text-violet-900'
+                    : 'text-slate-700 hover:bg-violet-50 hover:text-violet-900'
                 }`}
               >
                 <Table2 className="h-3.5 w-3.5" />
@@ -406,25 +406,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onOpenOnePlan}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-[#F1EEFF] px-3.5 py-2 text-xs sm:text-sm font-semibold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-[#DFD7FE] px-3.5 py-2 text-xs sm:text-sm font-semibold text-indigo-950 hover:bg-[#CFC4FD] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <CheckSquare className="h-4 w-4 text-indigo-700" />
+              <CheckSquare className="h-4 w-4 text-indigo-800" />
               รายงาน One Plan
             </button>
 
             <button
               type="button"
               onClick={onExportExcel}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#E4F8EE] px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-[#C6EED8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-950 hover:bg-[#B2E6CA] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="h-4 w-4 text-emerald-700" />
+              <Download className="h-4 w-4 text-emerald-800" />
               ส่งออก Excel
             </button>
 
             <button
               type="button"
               onClick={onPrintPDF}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-teal-700 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-teal-800 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Printer className="h-4 w-4" />
               พิมพ์ PDF
@@ -433,8 +433,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Interactive Area Filter Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-teal-200/60 pt-3 no-print">
-          <span className="mr-1 text-xs font-semibold text-slate-700">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-teal-300/70 pt-3 no-print">
+          <span className="mr-1 text-xs font-bold text-slate-900">
             กรองภาพรวมพื้นที่:
           </span>
           <button
@@ -442,8 +442,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onSelectUnit('ทั้งหมด')}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               selectedUnit === 'ทั้งหมด'
-                ? 'bg-teal-600 text-white'
-                : 'border border-teal-200/80 bg-white/90 text-slate-700 hover:bg-teal-50'
+                ? 'bg-teal-700 text-white'
+                : 'border border-teal-300 bg-white text-slate-800 hover:bg-teal-50'
             }`}
           >
             ทุกพื้นที่ ({allActive.length})
@@ -458,8 +458,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onClick={() => onSelectUnit(active ? 'ทั้งหมด' : unit)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                   active
-                    ? 'bg-sky-600 text-white'
-                    : 'border border-sky-200/80 bg-white/90 text-slate-700 hover:bg-sky-50'
+                    ? 'bg-sky-700 text-white'
+                    : 'border border-sky-300 bg-white text-slate-800 hover:bg-sky-50'
                 }`}
               >
                 {unit} ({count})
@@ -474,21 +474,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <button
           type="button"
           onClick={() => onDrillToList({ unitFilter: selectedUnit })}
-          className="group relative overflow-hidden rounded-xl border border-teal-200 bg-[#E8F8F3] p-4 text-left transition-colors hover:border-teal-400 hover:bg-[#DDF5ED] cursor-pointer"
+          className="group relative overflow-hidden rounded-xl border border-teal-300 bg-[#C8EFE4] p-4 text-left shadow-xs transition-colors hover:border-teal-500 hover:bg-[#B8E7DA] cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-teal-900">
+            <span className="text-xs font-bold text-teal-950">
               ผู้ร่วมเรียนรู้ทั้งหมด
             </span>
-            <ArrowUpRight className="h-4 w-4 text-teal-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="h-4 w-4 text-teal-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-mono text-3xl font-bold text-teal-950 tabular-nums">
               {stats.total}
             </span>
-            <span className="text-sm font-medium text-teal-800">คน</span>
+            <span className="text-sm font-semibold text-teal-900">คน</span>
           </div>
-          <p className="mt-1.5 text-xs text-teal-800/80 tabular-nums">
+          <p className="mt-1.5 text-xs font-medium text-teal-950/85 tabular-nums">
             ด้อยโอกาส {stats.generalCount} · ทุนเสมอภาค กสศ. {stats.eefCount}
           </p>
         </button>
@@ -498,21 +498,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() =>
             onDrillToHouseholds({ unitFilter: selectedUnit, typeFilter: 'ALL' })
           }
-          className="group relative overflow-hidden rounded-xl border border-sky-200 bg-[#EBF5FF] p-4 text-left transition-colors hover:border-sky-400 hover:bg-[#DFEEFF] cursor-pointer"
+          className="group relative overflow-hidden rounded-xl border border-sky-300 bg-[#CCE5FD] p-4 text-left shadow-xs transition-colors hover:border-sky-500 hover:bg-[#BCDDFB] cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-sky-900">
+            <span className="text-xs font-bold text-sky-950">
               จำนวนครัวเรือนในระบบ
             </span>
-            <ArrowUpRight className="h-4 w-4 text-sky-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="h-4 w-4 text-sky-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-mono text-3xl font-bold text-sky-950 tabular-nums">
               {householdStats.totalHouseholds}
             </span>
-            <span className="text-sm font-medium text-sky-800">ครัวเรือน</span>
+            <span className="text-sm font-semibold text-sky-900">ครัวเรือน</span>
           </div>
-          <p className="mt-1.5 text-xs text-sky-800/80 tabular-nums">
+          <p className="mt-1.5 text-xs font-medium text-sky-950/85 tabular-nums">
             เชื่อมโยงคู่ {householdStats.linkedPairs} คู่ · สมาชิกรวม{' '}
             {householdStats.totalFamilyMembers} คน
           </p>
@@ -526,23 +526,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               readinessFilter: readyCount >= upgradeCount ? 'พร้อม' : 'ยกระดับ',
             })
           }
-          className="group relative overflow-hidden rounded-xl border border-emerald-200 bg-[#EBF9EE] p-4 text-left transition-colors hover:border-emerald-400 hover:bg-[#DFF5E4] cursor-pointer"
+          className="group relative overflow-hidden rounded-xl border border-emerald-300 bg-[#CCEFD5] p-4 text-left shadow-xs transition-colors hover:border-emerald-500 hover:bg-[#BCE7C7] cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-900">
+            <span className="text-xs font-bold text-emerald-950">
               พร้อมพัฒนาและยกระดับอาชีพ
             </span>
-            <ArrowUpRight className="h-4 w-4 text-emerald-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="h-4 w-4 text-emerald-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-mono text-3xl font-bold text-emerald-950 tabular-nums">
               {readyPlusUpgrade}
             </span>
-            <span className="text-sm font-medium text-emerald-800">
+            <span className="text-sm font-semibold text-emerald-900">
               คน ({readyPlusUpgradePct}%)
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-emerald-800/80 tabular-nums">
+          <p className="mt-1.5 text-xs font-medium text-emerald-950/85 tabular-nums">
             กลุ่มพร้อม {readyCount} · ยกระดับ {upgradeCount} · ไม่พร้อม {notReadyCount}
           </p>
         </button>
@@ -552,23 +552,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() =>
             onDrillToCareerPlan({ mode: 'analytics', unitFilter: selectedUnit })
           }
-          className="group relative overflow-hidden rounded-xl border border-violet-200 bg-[#F3EEFF] p-4 text-left transition-colors hover:border-violet-400 hover:bg-[#EAE1FF] cursor-pointer"
+          className="group relative overflow-hidden rounded-xl border border-violet-300 bg-[#DFD7FC] p-4 text-left shadow-xs transition-colors hover:border-violet-500 hover:bg-[#D2C7FB] cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-violet-900">
+            <span className="text-xs font-bold text-violet-950">
               จัดทำแผนพัฒนาอาชีพแล้ว
             </span>
-            <ArrowUpRight className="h-4 w-4 text-violet-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="h-4 w-4 text-violet-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-mono text-3xl font-bold text-violet-950 tabular-nums">
               {careerDemand.careerPlanPersonCount}
             </span>
-            <span className="text-sm font-medium text-violet-800">
+            <span className="text-sm font-semibold text-violet-900">
               คน / {careerDemand.careerPlanHouseholdCount} ครัวเรือน
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-violet-800/80 tabular-nums">
+          <p className="mt-1.5 text-xs font-medium text-violet-950/85 tabular-nums">
             เลือกอาชีพเป้าหมาย {careerDemand.totalOccupationSelections} รายการ
           </p>
         </button>
@@ -577,17 +577,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Main Analytics Row 1: Learners (Pastel Rose), Areas (Pastel Sky), Readiness (Pastel Buttercream) */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-stretch">
         {/* ผู้ร่วมเรียนรู้และกลุ่มเป้าหมาย */}
-        <section className="flex flex-col justify-between rounded-xl border border-rose-200/80 bg-[#FFF4F7] p-5 xl:col-span-5">
+        <section className="flex flex-col justify-between rounded-xl border border-rose-300 bg-[#FADCE5] p-5 shadow-xs xl:col-span-5">
           <div>
-            <div className="flex items-center justify-between border-b border-rose-200/60 pb-3">
+            <div className="flex items-center justify-between border-b border-rose-300/70 pb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-rose-950">
-                <Users className="h-4 w-4 text-rose-600" />
+                <Users className="h-4 w-4 text-rose-700" />
                 ผู้ร่วมเรียนรู้และกลุ่มเป้าหมาย
               </h2>
               <button
                 type="button"
                 onClick={() => onDrillToList({ unitFilter: selectedUnit })}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-800 hover:underline whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-rose-900 hover:underline whitespace-nowrap cursor-pointer"
               >
                 ดูรายชื่อทั้งหมด
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -604,15 +604,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     groupFilter: 'general_underprivileged',
                   })
                 }
-                className="group flex items-center justify-between rounded-lg border border-teal-200 bg-[#EAFAF5] px-3.5 py-2.5 text-left transition-colors hover:border-teal-400 hover:bg-[#DCF5EC] cursor-pointer"
+                className="group flex items-center justify-between rounded-lg border border-teal-300 bg-[#D0F3E8] px-3.5 py-2.5 text-left transition-colors hover:border-teal-500 hover:bg-[#BFECE0] cursor-pointer"
               >
                 <div className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-teal-900">
+                  <span className="block truncate text-xs font-bold text-teal-950">
                     {TARGET_GROUP_SHORT_LABELS.general_underprivileged}
                   </span>
-                  <span className="text-[11px] text-teal-700">คลิกเพื่อกรองรายชื่อ</span>
+                  <span className="text-[11px] font-medium text-teal-800">คลิกเพื่อกรองรายชื่อ</span>
                 </div>
-                <span className="ml-2 font-mono text-lg font-bold text-teal-900 tabular-nums shrink-0">
+                <span className="ml-2 font-mono text-lg font-bold text-teal-950 tabular-nums shrink-0">
                   {stats.generalCount}
                 </span>
               </button>
@@ -625,25 +625,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     groupFilter: 'eef_scholarship_household',
                   })
                 }
-                className="group flex items-center justify-between rounded-lg border border-indigo-200 bg-[#EFF0FF] px-3.5 py-2.5 text-left transition-colors hover:border-indigo-400 hover:bg-[#E2E4FF] cursor-pointer"
+                className="group flex items-center justify-between rounded-lg border border-indigo-300 bg-[#DBDDFD] px-3.5 py-2.5 text-left transition-colors hover:border-indigo-500 hover:bg-[#CCD0FC] cursor-pointer"
               >
                 <div className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-indigo-950">
+                  <span className="block truncate text-xs font-bold text-indigo-950">
                     {TARGET_GROUP_SHORT_LABELS.eef_scholarship_household}
                   </span>
-                  <span className="text-[11px] text-indigo-700">คลิกเพื่อกรองรายชื่อ</span>
+                  <span className="text-[11px] font-medium text-indigo-800">คลิกเพื่อกรองรายชื่อ</span>
                 </div>
-                <span className="ml-2 font-mono text-lg font-bold text-indigo-800 tabular-nums shrink-0">
+                <span className="ml-2 font-mono text-lg font-bold text-indigo-950 tabular-nums shrink-0">
                   {stats.eefCount}
                 </span>
               </button>
             </div>
 
             {displayMode === 'chart' ? (
-              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-rose-200/70 pt-4 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-rose-300/70 pt-4 sm:grid-cols-2">
                 {/* Gender Donut + Clickable Legend */}
-                <div className="rounded-lg border border-rose-100 bg-white/80 p-3">
-                  <p className="text-xs font-semibold text-rose-950">
+                <div className="rounded-lg border border-rose-200 bg-white/95 p-3">
+                  <p className="text-xs font-bold text-rose-950">
                     สัดส่วนเพศ (คลิกเพื่อค้นหา)
                   </p>
                   <div className="mt-2.5 flex items-center gap-3">
@@ -702,11 +702,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         }
                         className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-[#EAF4FF] cursor-pointer"
                       >
-                        <span className="flex items-center gap-1.5 text-slate-700">
+                        <span className="flex items-center gap-1.5 font-medium text-slate-800">
                           <span className="h-2.5 w-2.5 rounded-xs bg-[#60A5FA]" />
                           ชาย
                         </span>
-                        <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                        <span className="font-mono font-bold text-slate-950 tabular-nums">
                           {stats.maleCount} ({stats.malePct}%)
                         </span>
                       </button>
@@ -720,11 +720,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         }
                         className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-[#FFEBF2] cursor-pointer"
                       >
-                        <span className="flex items-center gap-1.5 text-slate-700">
+                        <span className="flex items-center gap-1.5 font-medium text-slate-800">
                           <span className="h-2.5 w-2.5 rounded-xs bg-[#F472B6]" />
                           หญิง
                         </span>
-                        <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                        <span className="font-mono font-bold text-slate-950 tabular-nums">
                           {stats.femaleCount} ({stats.femalePct}%)
                         </span>
                       </button>
@@ -739,11 +739,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           }
                           className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-[#F3EEFF] cursor-pointer"
                         >
-                          <span className="flex items-center gap-1.5 text-slate-600">
+                          <span className="flex items-center gap-1.5 font-medium text-slate-700">
                             <span className="h-2.5 w-2.5 rounded-xs bg-[#A78BFA]" />
                             ไม่ระบุ
                           </span>
-                          <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                          <span className="font-mono font-bold text-slate-950 tabular-nums">
                             {stats.otherGenderCount} คน
                           </span>
                         </button>
@@ -753,11 +753,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 {/* Age Group Colorful Bar Chart */}
-                <div className="rounded-lg border border-rose-100 bg-white/80 p-3">
-                  <p className="text-xs font-semibold text-rose-950">
+                <div className="rounded-lg border border-rose-200 bg-white/95 p-3">
+                  <p className="text-xs font-bold text-rose-950">
                     ช่วงอายุ (คลิกเพื่อดูรายชื่อ)
                   </p>
-                  <div className="mt-2.5 flex h-28 items-end justify-between gap-2.5 rounded-lg bg-[#FFF8FB] px-3 pt-4 pb-2">
+                  <div className="mt-2.5 flex h-28 items-end justify-between gap-2.5 rounded-lg bg-[#FCEFF4] px-3 pt-4 pb-2">
                     {[
                       {
                         key: '15-24' as const,
@@ -794,7 +794,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           }
                           className="group flex flex-1 flex-col items-center cursor-pointer"
                         >
-                          <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
+                          <span className="font-mono text-xs font-bold text-slate-950 tabular-nums">
                             {item.val}
                           </span>
                           <div className="mt-1 flex h-14 w-full items-end">
@@ -803,7 +803,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               style={{ height: `${item.val === 0 ? 6 : pct}%` }}
                             />
                           </div>
-                          <span className="mt-1.5 text-[11px] font-medium text-slate-600 group-hover:text-slate-900">
+                          <span className="mt-1.5 text-[11px] font-semibold text-slate-700 group-hover:text-slate-950">
                             {item.sub}
                           </span>
                         </button>
@@ -814,13 +814,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             ) : (
               /* Table Mode for Gender & Age */
-              <div className="mt-4 overflow-hidden rounded-lg border border-rose-200 bg-white">
+              <div className="mt-4 overflow-hidden rounded-lg border border-rose-300 bg-white">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FFE5EC] text-rose-950">
+                  <thead className="bg-[#F7C6D5] text-rose-950">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">ข้อมูลจำแนก</th>
-                      <th className="px-3 py-2 text-right font-semibold">จำนวน</th>
-                      <th className="px-3 py-2 text-right font-semibold">สัดส่วน</th>
+                      <th className="px-3 py-2 font-bold">ข้อมูลจำแนก</th>
+                      <th className="px-3 py-2 text-right font-bold">จำนวน</th>
+                      <th className="px-3 py-2 text-right font-bold">สัดส่วน</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rose-100">
@@ -882,15 +882,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <tr
                         key={row.label}
                         onClick={row.onClick}
-                        className="cursor-pointer hover:bg-[#FFF0F4]"
+                        className="cursor-pointer hover:bg-[#FCEFF4]"
                       >
-                        <td className="px-3 py-2 font-medium text-slate-700">
+                        <td className="px-3 py-2 font-medium text-slate-800">
                           {row.label}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-bold text-rose-800 tabular-nums">
+                        <td className="px-3 py-2 text-right font-mono font-bold text-rose-900 tabular-nums">
                           {row.count} คน
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-slate-600 tabular-nums">
+                        <td className="px-3 py-2 text-right font-mono text-slate-700 tabular-nums">
                           {row.pct}
                         </td>
                       </tr>
@@ -901,13 +901,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rose-200/70 pt-3 text-xs text-rose-900/80 tabular-nums">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rose-300/70 pt-3 text-xs font-medium text-rose-950/90 tabular-nums">
             <span>
               รวม{' '}
               <button
                 type="button"
                 onClick={() => onDrillToHouseholds({ unitFilter: selectedUnit })}
-                className="font-bold text-rose-900 underline hover:text-rose-700 cursor-pointer"
+                className="font-bold text-rose-950 underline hover:text-rose-800 cursor-pointer"
               >
                 {householdStats.totalHouseholds} ครัวเรือน
               </button>
@@ -915,7 +915,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ·
               </span>
               สมาชิกในบ้านรวม{' '}
-              <strong className="text-slate-900">
+              <strong className="text-slate-950">
                 {householdStats.totalFamilyMembers} คน
               </strong>
             </span>
@@ -923,14 +923,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
 
         {/* พื้นที่ดำเนินงาน (Pastel Sky Blue) */}
-        <section className="flex flex-col justify-between rounded-xl border border-sky-200/80 bg-[#EEF6FF] p-5 xl:col-span-3">
+        <section className="flex flex-col justify-between rounded-xl border border-sky-300 bg-[#D0E7FD] p-5 shadow-xs xl:col-span-3">
           <div>
-            <div className="flex items-center justify-between border-b border-sky-200/70 pb-3">
+            <div className="flex items-center justify-between border-b border-sky-300/80 pb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-sky-950">
-                <MapPin className="h-4 w-4 text-sky-600" />
+                <MapPin className="h-4 w-4 text-sky-700" />
                 พื้นที่ดำเนินงาน
               </h2>
-              <span className="text-xs font-medium text-sky-800">อ.สะเดา จ.สงขลา</span>
+              <span className="text-xs font-semibold text-sky-900">อ.สะเดา จ.สงขลา</span>
             </div>
 
             {displayMode === 'chart' ? (
@@ -948,12 +948,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       onClick={() => onDrillToList({ unitFilter: item.unit })}
                       className={`group w-full rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
                         isHighlighted
-                          ? 'border-sky-500 bg-[#DCEEFF]'
-                          : 'border-sky-100 bg-white/85 hover:border-sky-300 hover:bg-white'
+                          ? 'border-sky-600 bg-[#BFE0FE]'
+                          : 'border-sky-200 bg-white/95 hover:border-sky-400 hover:bg-white'
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-slate-800 group-hover:text-sky-900">
+                        <span className="font-bold text-slate-900 group-hover:text-sky-950">
                           {item.unit}
                         </span>
                         <span className="font-mono font-bold text-sky-950 tabular-nums">
@@ -974,13 +974,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 })}
               </div>
             ) : (
-              <div className="mt-4 overflow-hidden rounded-lg border border-sky-200 bg-white">
+              <div className="mt-4 overflow-hidden rounded-lg border border-sky-300 bg-white">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#D9ECFF] text-sky-950">
+                  <thead className="bg-[#BEDCFD] text-sky-950">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">พื้นที่</th>
-                      <th className="px-3 py-2 text-right font-semibold">จำนวน</th>
-                      <th className="px-3 py-2 text-right font-semibold">ร้อยละ</th>
+                      <th className="px-3 py-2 font-bold">พื้นที่</th>
+                      <th className="px-3 py-2 text-right font-bold">จำนวน</th>
+                      <th className="px-3 py-2 text-right font-bold">ร้อยละ</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-sky-100">
@@ -988,15 +988,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <tr
                         key={unit}
                         onClick={() => onDrillToList({ unitFilter: unit })}
-                        className="cursor-pointer hover:bg-[#EFF7FF] text-slate-700"
+                        className="cursor-pointer hover:bg-[#EAF4FE] text-slate-800"
                       >
-                        <td className="px-3 py-2.5 font-medium text-slate-900">
+                        <td className="px-3 py-2.5 font-semibold text-slate-950">
                           {unit}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-semibold text-sky-800 tabular-nums">
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-sky-900 tabular-nums">
                           {count} คน
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-slate-600 tabular-nums">
+                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 tabular-nums">
                           {pct}%
                         </td>
                       </tr>
@@ -1007,20 +1007,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
 
-          <p className="mt-4 border-t border-sky-200/70 pt-3 text-xs text-sky-900/75">
+          <p className="mt-4 border-t border-sky-300/80 pt-3 text-xs font-medium text-sky-950/85">
             คลิกชื่อพื้นที่เพื่อเปิดรายชื่อผู้ร่วมเรียนรู้ในพื้นที่นั้น
           </p>
         </section>
 
         {/* ความพร้อมของผู้ร่วมเรียนรู้ (Pastel Buttercream Amber) */}
-        <section className="flex flex-col justify-between rounded-xl border border-amber-200/80 bg-[#FFF8EB] p-5 xl:col-span-4">
+        <section className="flex flex-col justify-between rounded-xl border border-amber-300 bg-[#FCE6BC] p-5 shadow-xs xl:col-span-4">
           <div>
-            <div className="flex items-center justify-between border-b border-amber-200/70 pb-3">
+            <div className="flex items-center justify-between border-b border-amber-300/80 pb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-amber-950">
-                <UserCheck className="h-4 w-4 text-amber-600" />
+                <UserCheck className="h-4 w-4 text-amber-700" />
                 ระดับความพร้อมของผู้ร่วมเรียนรู้
               </h2>
-              <span className="text-xs font-medium text-amber-800 tabular-nums">
+              <span className="text-xs font-semibold text-amber-950 tabular-nums">
                 รวม {stats.total} คน
               </span>
             </div>
@@ -1028,7 +1028,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {displayMode === 'chart' ? (
               <div className="mt-4 space-y-4">
                 {/* Donut + Proportional Breakdown */}
-                <div className="flex items-center gap-4 rounded-xl border border-amber-100 bg-white/85 p-3.5">
+                <div className="flex items-center gap-4 rounded-xl border border-amber-200 bg-white/95 p-3.5">
                   <svg
                     viewBox="0 0 100 100"
                     className="h-24 w-24 shrink-0 -rotate-90"
@@ -1113,22 +1113,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       { border: string; bg: string; text: string; num: string }
                     > = {
                       ไม่พร้อม: {
-                        border: 'border-rose-200 hover:border-rose-400',
-                        bg: 'bg-[#FFEFF2]',
-                        text: 'text-rose-900',
-                        num: 'text-rose-800',
+                        border: 'border-rose-300 hover:border-rose-500',
+                        bg: 'bg-[#FAD4DE]',
+                        text: 'text-rose-950',
+                        num: 'text-rose-950',
                       },
                       พร้อม: {
-                        border: 'border-amber-200 hover:border-amber-400',
-                        bg: 'bg-[#FFEFCA]',
-                        text: 'text-amber-900',
-                        num: 'text-amber-800',
+                        border: 'border-amber-300 hover:border-amber-500',
+                        bg: 'bg-[#FDE09E]',
+                        text: 'text-amber-950',
+                        num: 'text-amber-950',
                       },
                       ยกระดับ: {
-                        border: 'border-emerald-200 hover:border-emerald-400',
-                        bg: 'bg-[#E3F9EE]',
-                        text: 'text-emerald-900',
-                        num: 'text-emerald-800',
+                        border: 'border-emerald-300 hover:border-emerald-500',
+                        bg: 'bg-[#C7EEDB]',
+                        text: 'text-emerald-950',
+                        num: 'text-emerald-950',
                       },
                     };
                     const st = styleMap[level];
@@ -1152,7 +1152,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         >
                           {count}
                         </span>
-                        <span className="text-[11px] text-slate-700 tabular-nums">
+                        <span className="text-[11px] font-medium text-slate-800 tabular-nums">
                           {pct}%
                         </span>
                       </button>
@@ -1161,13 +1161,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="mt-4 overflow-hidden rounded-lg border border-amber-200 bg-white">
+              <div className="mt-4 overflow-hidden rounded-lg border border-amber-300 bg-white">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FDEBC8] text-amber-950">
+                  <thead className="bg-[#FAD89A] text-amber-950">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">ระดับความพร้อม</th>
-                      <th className="px-3 py-2 text-right font-semibold">จำนวน</th>
-                      <th className="px-3 py-2 text-right font-semibold">สัดส่วน</th>
+                      <th className="px-3 py-2 font-bold">ระดับความพร้อม</th>
+                      <th className="px-3 py-2 text-right font-bold">จำนวน</th>
+                      <th className="px-3 py-2 text-right font-bold">สัดส่วน</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-amber-100">
@@ -1180,15 +1180,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             readinessFilter: level,
                           })
                         }
-                        className="cursor-pointer hover:bg-[#FFF6E0]"
+                        className="cursor-pointer hover:bg-[#FCEEC9]"
                       >
-                        <td className="px-3 py-2.5 font-semibold text-slate-800">
+                        <td className="px-3 py-2.5 font-semibold text-slate-900">
                           กลุ่ม{level}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-bold text-amber-900 tabular-nums">
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-amber-950 tabular-nums">
                           {count} คน
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-slate-600 tabular-nums">
+                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 tabular-nums">
                           {pct}%
                         </td>
                       </tr>
@@ -1199,7 +1199,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
 
-          <p className="mt-4 border-t border-amber-200/70 pt-3 text-xs text-amber-900/75">
+          <p className="mt-4 border-t border-amber-300/80 pt-3 text-xs font-medium text-amber-950/85">
             คลิกที่ระดับความพร้อมเพื่อเปิดรายชื่อกลุ่มนั้นโดยตรง
           </p>
         </section>
@@ -1208,9 +1208,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Main Analytics Row 2: Vulnerabilities (Peach), Basic Career Needs (Mint), Mentors (Periwinkle) & Partners (Sage) */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-stretch">
         {/* ลักษณะความเปราะบางและการด้อยโอกาส (Pastel Peach Coral) */}
-        <section className="flex flex-col justify-between rounded-xl border border-orange-200/80 bg-[#FFF3EE] p-5 xl:col-span-5">
+        <section className="flex flex-col justify-between rounded-xl border border-orange-300 bg-[#FADCD0] p-5 shadow-xs xl:col-span-5">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-200/70 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-300/80 pb-3">
               <h2 className="text-base font-bold text-orange-950">
                 ลักษณะความเปราะบางและการด้อยโอกาส
               </h2>
@@ -1218,7 +1218,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAllVulns((p) => !p)}
-                  className="text-xs font-semibold text-orange-800 hover:underline no-print cursor-pointer"
+                  className="text-xs font-bold text-orange-900 hover:underline no-print cursor-pointer"
                 >
                   {showAllVulns ? 'ย่อเฉพาะที่พบ' : 'แสดงครบ 16 ด้าน'}
                 </button>
@@ -1243,21 +1243,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           vulnFilter: v.label,
                         })
                       }
-                      className="group w-full rounded-lg border border-orange-100/80 bg-white/80 px-2.5 py-2 text-left transition-colors hover:border-orange-300 hover:bg-white cursor-pointer"
+                      className="group w-full rounded-lg border border-orange-200 bg-white/95 px-2.5 py-2 text-left transition-colors hover:border-orange-400 hover:bg-white cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-medium text-slate-800 group-hover:text-orange-950">
+                        <span className="truncate font-semibold text-slate-900 group-hover:text-orange-950">
                           {v.label}
                         </span>
                         <span
                           className={`shrink-0 font-mono font-bold tabular-nums ${
-                            v.count > 0 ? 'text-orange-900' : 'text-slate-400'
+                            v.count > 0 ? 'text-orange-950' : 'text-slate-400'
                           }`}
                         >
                           {v.count} คน
                         </span>
                       </div>
-                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-orange-100/80">
+                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-orange-100">
                         <div
                           className={`h-full rounded-full ${barColor}`}
                           style={{ width: `${pct}%` }}
@@ -1273,13 +1273,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   (col, colIdx) => (
                     <div
                       key={colIdx}
-                      className="overflow-hidden rounded-lg border border-orange-200 bg-white"
+                      className="overflow-hidden rounded-lg border border-orange-300 bg-white"
                     >
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-[#FFE3D6] text-orange-950">
+                        <thead className="bg-[#F8C8B4] text-orange-950">
                           <tr>
-                            <th className="px-2.5 py-1.5 font-semibold">ประเภท</th>
-                            <th className="px-2.5 py-1.5 text-right font-semibold">
+                            <th className="px-2.5 py-1.5 font-bold">ประเภท</th>
+                            <th className="px-2.5 py-1.5 text-right font-bold">
                               จำนวน
                             </th>
                           </tr>
@@ -1294,12 +1294,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   vulnFilter: v.label,
                                 })
                               }
-                              className="cursor-pointer hover:bg-[#FFF5F0]"
+                              className="cursor-pointer hover:bg-[#FCECE4]"
                             >
-                              <td className="px-2.5 py-1.5 text-slate-700">
+                              <td className="px-2.5 py-1.5 text-slate-800">
                                 {v.label}
                               </td>
-                              <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-orange-900 tabular-nums">
+                              <td className="px-2.5 py-1.5 text-right font-mono font-bold text-orange-950 tabular-nums">
                                 {v.count}
                               </td>
                             </tr>
@@ -1313,28 +1313,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
 
-          <p className="mt-3 border-t border-orange-200/70 pt-2.5 text-xs text-orange-900/75">
+          <p className="mt-3 border-t border-orange-300/80 pt-2.5 text-xs font-medium text-orange-950/85">
             คลิกที่แต่ละด้านเพื่อเปิดรายชื่อผู้ที่มีความเปราะบางด้านนั้น
           </p>
         </section>
 
         {/* ความต้องการพัฒนาด้านอาชีพ (Pastel Mint Aqua) */}
-        <section className="flex flex-col justify-between rounded-xl border border-teal-200/80 bg-[#EBFAF5] p-5 xl:col-span-4">
+        <section className="flex flex-col justify-between rounded-xl border border-teal-300 bg-[#C9EFE4] p-5 shadow-xs xl:col-span-4">
           <div>
-            <div className="flex items-center justify-between border-b border-teal-200/70 pb-3">
+            <div className="flex items-center justify-between border-b border-teal-300/80 pb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-teal-950">
-                <Briefcase className="h-4 w-4 text-teal-700" />
+                <Briefcase className="h-4 w-4 text-teal-800" />
                 ความต้องการพัฒนาด้านอาชีพ
               </h2>
             </div>
 
             {displayMode === 'chart' ? (
               <div className="mt-4 space-y-4">
-                <div className="rounded-lg border border-teal-100 bg-white/85 p-3">
-                  <p className="text-xs font-semibold text-teal-950">
+                <div className="rounded-lg border border-teal-200 bg-white/95 p-3">
+                  <p className="text-xs font-bold text-teal-950">
                     ประเภทอาชีพที่สนใจ (คลิกเพื่อค้นหา)
                   </p>
-                  <div className="mt-2.5 flex h-36 items-end justify-between gap-2 rounded-lg bg-[#F4FCFA] px-3 pt-4 pb-2">
+                  <div className="mt-2.5 flex h-36 items-end justify-between gap-2 rounded-lg bg-[#E5F7F2] px-3 pt-4 pb-2">
                     {stats.occupationCounts.map((item) => {
                       const barHeight =
                         item.count === 0
@@ -1352,7 +1352,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           }
                           className="group flex flex-1 flex-col items-center cursor-pointer"
                         >
-                          <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
+                          <span className="font-mono text-xs font-bold text-slate-950 tabular-nums">
                             {item.count}
                           </span>
                           <div className="mt-1 flex h-20 w-full items-end">
@@ -1364,7 +1364,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               }}
                             />
                           </div>
-                          <span className="mt-1.5 text-[11px] font-medium text-slate-700 group-hover:text-teal-900">
+                          <span className="mt-1.5 text-[11px] font-semibold text-slate-800 group-hover:text-teal-950">
                             {item.cat}
                           </span>
                         </button>
@@ -1374,7 +1374,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold text-teal-950">
+                  <p className="text-xs font-bold text-teal-950">
                     ความต้องการสนับสนุนหลัก
                   </p>
                   <div className="mt-2 space-y-2">
@@ -1396,13 +1396,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               searchText: item.need,
                             })
                           }
-                          className="group w-full rounded-lg border border-teal-100 bg-white/85 px-3 py-2 text-left transition-colors hover:border-teal-300 hover:bg-white cursor-pointer"
+                          className="group w-full rounded-lg border border-teal-200 bg-white/95 px-3 py-2 text-left transition-colors hover:border-teal-400 hover:bg-white cursor-pointer"
                         >
                           <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="truncate font-medium text-slate-700 group-hover:text-slate-900">
+                            <span className="truncate font-semibold text-slate-800 group-hover:text-slate-950">
                               {item.need}
                             </span>
-                            <span className="font-mono font-bold text-teal-900 tabular-nums shrink-0">
+                            <span className="font-mono font-bold text-teal-950 tabular-nums shrink-0">
                               {item.count} คน
                             </span>
                           </div>
@@ -1423,12 +1423,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             ) : (
               <div className="mt-4 space-y-4">
-                <div className="overflow-hidden rounded-lg border border-teal-200 bg-white">
+                <div className="overflow-hidden rounded-lg border border-teal-300 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#D5F4EA] text-teal-950">
+                    <thead className="bg-[#B7E6D8] text-teal-950">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">ประเภทอาชีพสนใจ</th>
-                        <th className="px-3 py-2 text-right font-semibold">จำนวน</th>
+                        <th className="px-3 py-2 font-bold">ประเภทอาชีพสนใจ</th>
+                        <th className="px-3 py-2 text-right font-bold">จำนวน</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-teal-100">
@@ -1441,10 +1441,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               occFilter: item.cat,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#EEFAF6]"
+                          className="cursor-pointer hover:bg-[#E7F7F2]"
                         >
-                          <td className="px-3 py-1.5 text-slate-700">{item.cat}</td>
-                          <td className="px-3 py-1.5 text-right font-mono font-bold text-teal-900 tabular-nums">
+                          <td className="px-3 py-1.5 text-slate-800">{item.cat}</td>
+                          <td className="px-3 py-1.5 text-right font-mono font-bold text-teal-950 tabular-nums">
                             {item.count} คน
                           </td>
                         </tr>
@@ -1453,12 +1453,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </table>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border border-teal-200 bg-white">
+                <div className="overflow-hidden rounded-lg border border-teal-300 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#D5F4EA] text-teal-950">
+                    <thead className="bg-[#B7E6D8] text-teal-950">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">ความต้องการสนับสนุน</th>
-                        <th className="px-3 py-2 text-right font-semibold">จำนวน</th>
+                        <th className="px-3 py-2 font-bold">ความต้องการสนับสนุน</th>
+                        <th className="px-3 py-2 text-right font-bold">จำนวน</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-teal-100">
@@ -1471,10 +1471,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               searchText: item.need,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#EEFAF6]"
+                          className="cursor-pointer hover:bg-[#E7F7F2]"
                         >
-                          <td className="px-3 py-1.5 text-slate-700">{item.need}</td>
-                          <td className="px-3 py-1.5 text-right font-mono font-bold text-teal-900 tabular-nums">
+                          <td className="px-3 py-1.5 text-slate-800">{item.need}</td>
+                          <td className="px-3 py-1.5 text-right font-mono font-bold text-teal-950 tabular-nums">
                             {item.count} คน
                           </td>
                         </tr>
@@ -1486,25 +1486,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
 
-          <p className="mt-3 border-t border-teal-200/70 pt-2.5 text-xs text-teal-900/75">
+          <p className="mt-3 border-t border-teal-300/80 pt-2.5 text-xs font-medium text-teal-950/85">
             คลิกแท่งกราฟหรือหัวข้อเพื่อค้นหาผู้ร่วมเรียนรู้ที่เกี่ยวข้อง
           </p>
         </section>
 
         {/* พี่เลี้ยง (Pastel Periwinkle Indigo) & ภาคีหน่วยงาน (Pastel Sage Pistachio) */}
         <section className="grid grid-cols-1 gap-4 xl:col-span-3">
-          <div className="rounded-xl border border-indigo-200/80 bg-[#F2F0FF] p-4">
-            <div className="flex items-center justify-between border-b border-indigo-200/70 pb-2.5">
+          <div className="rounded-xl border border-indigo-300 bg-[#DBD7FD] p-4 shadow-xs">
+            <div className="flex items-center justify-between border-b border-indigo-300/80 pb-2.5">
               <h2 className="text-sm font-bold text-indigo-950">
                 พี่เลี้ยงผู้ร่วมเรียนรู้
               </h2>
-              <span className="font-mono text-lg font-bold text-indigo-800 tabular-nums">
+              <span className="font-mono text-lg font-bold text-indigo-950 tabular-nums">
                 {stats.mentors.length} คน
               </span>
             </div>
             <div className="mt-2.5 max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs">
               {stats.mentors.length === 0 ? (
-                <p className="py-2 text-indigo-700/70">ยังไม่ได้ระบุชื่อพี่เลี้ยง</p>
+                <p className="py-2 font-medium text-indigo-900">ยังไม่ได้ระบุชื่อพี่เลี้ยง</p>
               ) : (
                 stats.mentors.map(([name, c]) => {
                   const pct = Math.max(12, Math.round((c / stats.maxMentor) * 100));
@@ -1518,13 +1518,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           searchText: name,
                         })
                       }
-                      className="w-full rounded-md border border-indigo-100/80 bg-white/80 px-2.5 py-1.5 text-left transition-colors hover:border-indigo-300 hover:bg-white cursor-pointer"
+                      className="w-full rounded-md border border-indigo-200 bg-white/95 px-2.5 py-1.5 text-left transition-colors hover:border-indigo-400 hover:bg-white cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium text-slate-800">
+                        <span className="truncate font-semibold text-slate-900">
                           {name}
                         </span>
-                        <span className="font-mono font-semibold text-indigo-800 tabular-nums shrink-0">
+                        <span className="font-mono font-bold text-indigo-900 tabular-nums shrink-0">
                           {c} เคส
                         </span>
                       </div>
@@ -1543,19 +1543,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-lime-200/90 bg-[#EFFAEF] p-4">
-            <div className="flex items-center justify-between border-b border-lime-200/80 pb-2.5">
+          <div className="rounded-xl border border-emerald-300 bg-[#D3F1D3] p-4 shadow-xs">
+            <div className="flex items-center justify-between border-b border-emerald-300/80 pb-2.5">
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-emerald-950">
-                <Building2 className="h-4 w-4 text-emerald-700" />
+                <Building2 className="h-4 w-4 text-emerald-800" />
                 ภาคีหน่วยงานเครือข่าย
               </h2>
-              <span className="font-mono text-lg font-bold text-emerald-800 tabular-nums">
+              <span className="font-mono text-lg font-bold text-emerald-950 tabular-nums">
                 {stats.partners.length} แห่ง
               </span>
             </div>
             <div className="mt-2.5 max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
               {stats.partners.length === 0 ? (
-                <p className="py-2 text-emerald-800/70">ยังไม่ได้ระบุชื่อภาคีหน่วยงาน</p>
+                <p className="py-2 font-medium text-emerald-900">ยังไม่ได้ระบุชื่อภาคีหน่วยงาน</p>
               ) : (
                 stats.partners.map(([name, c]) => {
                   const pct = Math.max(12, Math.round((c / stats.maxPartner) * 100));
@@ -1569,13 +1569,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           searchText: name,
                         })
                       }
-                      className="w-full rounded-md border border-emerald-100/80 bg-white/80 px-2.5 py-1.5 text-left transition-colors hover:border-emerald-300 hover:bg-white cursor-pointer"
+                      className="w-full rounded-md border border-emerald-200 bg-white/95 px-2.5 py-1.5 text-left transition-colors hover:border-emerald-400 hover:bg-white cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium text-slate-800">
+                        <span className="truncate font-semibold text-slate-900">
                           {name}
                         </span>
-                        <span className="font-mono font-semibold text-emerald-800 tabular-nums shrink-0">
+                        <span className="font-mono font-bold text-emerald-900 tabular-nums shrink-0">
                           {c} เคส
                         </span>
                       </div>
@@ -1597,14 +1597,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* สรุปความต้องการด้านอาชีพ (Pastel Lilac Container + Sky & Blossom Sub-panels) */}
-      <section className="rounded-xl border border-violet-200/80 bg-[#F9F4FF] p-5">
-        <div className="flex flex-col justify-between gap-3 border-b border-violet-200/70 pb-4 lg:flex-row lg:items-center">
+      <section className="rounded-xl border border-violet-300 bg-[#E5DBFC] p-5 shadow-xs">
+        <div className="flex flex-col justify-between gap-3 border-b border-violet-300/80 pb-4 lg:flex-row lg:items-center">
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-violet-950">
-              <Sparkles className="h-4 w-4 text-violet-600" />
+              <Sparkles className="h-4 w-4 text-violet-700" />
               สรุปความต้องการด้านอาชีพ
             </h2>
-            <p className="mt-0.5 text-xs text-violet-900/80 tabular-nums">
+            <p className="mt-0.5 text-xs font-medium text-violet-950/85 tabular-nums">
               สรุปภาพรวมจำนวนบุคคลและจำนวนครัวเรือน (ไม่นับซ้ำคู่เชื่อมโยง)
               <span className="mx-1.5" aria-hidden="true">
                 ·
@@ -1629,7 +1629,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   unitFilter: selectedUnit,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-[#EFE6FF] px-3 py-1.5 text-xs font-semibold text-violet-950 hover:bg-[#E4D5FF] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400 bg-white px-3 py-1.5 text-xs font-bold text-violet-950 hover:bg-violet-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Home className="h-3.5 w-3.5 text-violet-700" />
               เปิดรายละเอียดแผนพัฒนาอาชีพทั้งหมด
@@ -1639,7 +1639,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-2 items-stretch">
           {/* ส่วนที่ 1: หมวดหมู่อาชีพเป้าหมาย (Pastel Ice Blue) */}
-          <div className="flex flex-col justify-between rounded-xl border border-sky-200/80 bg-[#EEF9FF] p-4">
+          <div className="flex flex-col justify-between rounded-xl border border-sky-300 bg-[#CFE8FD] p-4">
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
                 <h3 className="text-sm font-bold text-sky-950">
@@ -1692,10 +1692,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             categoryFilter: group.title,
                           })
                         }
-                        className="group w-full rounded-lg border border-sky-100 bg-white/90 px-3 py-2 text-left transition-colors hover:border-sky-400 cursor-pointer"
+                        className="group w-full rounded-lg border border-sky-200 bg-white/95 px-3 py-2 text-left transition-colors hover:border-sky-400 cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-semibold text-slate-800 group-hover:text-sky-950">
+                          <span className="truncate font-semibold text-slate-900 group-hover:text-sky-950">
                             {group.shortTitle}
                           </span>
                           <span className="shrink-0 font-mono text-[11px] tabular-nums">
@@ -1742,15 +1742,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-lg border border-sky-200 bg-white">
+                <div className="overflow-hidden rounded-lg border border-sky-300 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#D9F1FF] text-sky-950">
+                    <thead className="bg-[#BCDFFD] text-sky-950">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">หมวดหมู่อาชีพเป้าหมาย</th>
-                        <th className="w-24 px-3 py-2 text-right font-semibold">
+                        <th className="px-3 py-2 font-bold">หมวดหมู่อาชีพเป้าหมาย</th>
+                        <th className="w-24 px-3 py-2 text-right font-bold">
                           บุคคล
                         </th>
-                        <th className="w-28 px-3 py-2 text-right font-semibold">
+                        <th className="w-28 px-3 py-2 text-right font-bold">
                           ครัวเรือน
                         </th>
                       </tr>
@@ -1766,9 +1766,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               categoryFilter: group.title,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#EFF8FF]"
+                          className="cursor-pointer hover:bg-[#EAF5FF]"
                         >
-                          <td className="px-3 py-2 font-medium text-slate-800">
+                          <td className="px-3 py-2 font-medium text-slate-900">
                             {group.shortTitle}
                           </td>
                           <td
@@ -1796,12 +1796,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Compact Popular Occupations Spotlight */}
-            <div className="mt-4 border-t border-sky-200/70 pt-3">
+            <div className="mt-4 border-t border-sky-300/80 pt-3">
               <p className="text-xs font-bold text-sky-950">
                 อาชีพเป้าหมายที่ได้รับความสนใจสูงสุด
               </p>
               {careerDemand.topOccupations.length === 0 ? (
-                <p className="mt-1.5 text-xs text-slate-500">
+                <p className="mt-1.5 text-xs text-slate-600">
                   ยังไม่มีการเลือกอาชีพเป้าหมายในแผนพัฒนาอาชีพ
                 </p>
               ) : (
@@ -1817,12 +1817,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           searchText: item.label,
                         })
                       }
-                      className="flex items-center justify-between gap-2 rounded-lg border border-sky-200/80 bg-white/90 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-sky-400 hover:bg-white cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-sky-300 bg-white/95 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-sky-500 hover:bg-white cursor-pointer"
                     >
-                      <span className="truncate font-medium text-slate-800">
+                      <span className="truncate font-semibold text-slate-900">
                         {item.label}
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] font-semibold text-sky-800 tabular-nums">
+                      <span className="shrink-0 font-mono text-[11px] font-bold text-sky-900 tabular-nums">
                         {item.personCount} คน · {item.householdCount} ครัวเรือน
                       </span>
                     </button>
@@ -1833,13 +1833,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* ส่วนที่ 2: ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้ (Pastel Blossom Pink) */}
-          <div className="flex flex-col justify-between rounded-xl border border-pink-200/80 bg-[#FFF4F9] p-4">
+          <div className="flex flex-col justify-between rounded-xl border border-pink-300 bg-[#FADCEB] p-4">
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
                 <h3 className="text-sm font-bold text-pink-950">
                   ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้
                 </h3>
-                <div className="flex items-center gap-3 text-xs text-slate-700 tabular-nums">
+                <div className="flex items-center gap-3 text-xs font-medium text-slate-800 tabular-nums">
                   {displayMode === 'chart' && (
                     <>
                       <span className="inline-flex items-center gap-1">
@@ -1886,10 +1886,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             categoryFilter: group.title,
                           })
                         }
-                        className="group w-full rounded-lg border border-pink-100 bg-white/90 px-3 py-2.5 text-left transition-colors hover:border-pink-400 cursor-pointer"
+                        className="group w-full rounded-lg border border-pink-200 bg-white/95 px-3 py-2.5 text-left transition-colors hover:border-pink-400 cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-semibold text-slate-800 group-hover:text-pink-950">
+                          <span className="truncate font-semibold text-slate-900 group-hover:text-pink-950">
                             {group.shortTitle}
                           </span>
                           <span className="shrink-0 font-mono text-[11px] tabular-nums">
@@ -1936,17 +1936,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-lg border border-pink-200 bg-white">
+                <div className="overflow-hidden rounded-lg border border-pink-300 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#FFE0EE] text-pink-950">
+                    <thead className="bg-[#F8C6DF] text-pink-950">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">
+                        <th className="px-3 py-2 font-bold">
                           ด้านความต้องการพัฒนาอาชีพและทักษะ
                         </th>
-                        <th className="w-24 px-3 py-2 text-right font-semibold">
+                        <th className="w-24 px-3 py-2 text-right font-bold">
                           บุคคล
                         </th>
-                        <th className="w-28 px-3 py-2 text-right font-semibold">
+                        <th className="w-28 px-3 py-2 text-right font-bold">
                           ครัวเรือน
                         </th>
                       </tr>
@@ -1962,9 +1962,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               categoryFilter: group.title,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#FFF0F7]"
+                          className="cursor-pointer hover:bg-[#FDECF5]"
                         >
-                          <td className="px-3 py-2.5 font-medium text-slate-800">
+                          <td className="px-3 py-2.5 font-medium text-slate-900">
                             {group.shortTitle}
                           </td>
                           <td
@@ -1994,12 +1994,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Compact Top Development Needs Spotlight */}
-            <div className="mt-4 border-t border-pink-200/70 pt-3">
+            <div className="mt-4 border-t border-pink-300/80 pt-3">
               <p className="text-xs font-bold text-pink-950">
                 ประเด็นสนับสนุนที่ต้องการมากที่สุด
               </p>
               {careerDemand.topNeeds.length === 0 ? (
-                <p className="mt-1.5 text-xs text-slate-500">
+                <p className="mt-1.5 text-xs text-slate-600">
                   ยังไม่มีการเลือกความต้องการพัฒนาอาชีพในแผนพัฒนาอาชีพ
                 </p>
               ) : (
@@ -2015,12 +2015,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           searchText: item.label,
                         })
                       }
-                      className="flex items-center justify-between gap-2 rounded-lg border border-pink-200/80 bg-white/90 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-pink-400 hover:bg-white cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-pink-300 bg-white/95 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-pink-500 hover:bg-white cursor-pointer"
                     >
-                      <span className="truncate font-medium text-slate-800">
+                      <span className="truncate font-semibold text-slate-900">
                         {item.label}
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] font-semibold text-pink-900 tabular-nums">
+                      <span className="shrink-0 font-mono text-[11px] font-bold text-pink-950 tabular-nums">
                         {item.personCount} คน · {item.householdCount} ครัวเรือน
                       </span>
                     </button>
@@ -2033,15 +2033,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Admin Operational Section: Incomplete Data & Special Cohorts (Bottom of Dashboard) */}
-      <section className="rounded-xl border border-amber-200/90 bg-gradient-to-r from-[#FFF8EE] via-[#FFF4F6] to-[#F3F4FF] p-5 no-print">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/70 pb-3">
+      <section className="rounded-xl border border-amber-300 bg-gradient-to-r from-[#FCE7C4] via-[#FBDCE3] to-[#DEDFFD] p-5 shadow-xs no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-300/80 pb-3">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
             <div>
-              <h2 className="text-sm font-bold text-slate-900 sm:text-base">
+              <h2 className="text-sm font-bold text-slate-950 sm:text-base">
                 จุดสังเกตข้อมูลที่ยังไม่สมบูรณ์ &amp; กลุ่มข้อมูลเฉพาะที่ต้องติดตาม (สำหรับเจ้าหน้าที่ / Admin)
               </h2>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs font-medium text-slate-800">
                 ส่วนปฏิบัติการสำหรับผู้ดูแลระบบในการตรวจสอบความครบถ้วนและติดตามรายกรณี — กดเลือกแต่ละรายการเพื่อเปิดดูรายชื่อได้ทันที
               </p>
             </div>
@@ -2050,7 +2050,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onOpenAnomalies}
-              className="shrink-0 rounded-lg border border-amber-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 whitespace-nowrap cursor-pointer"
+              className="shrink-0 rounded-lg border border-amber-400 bg-white px-3.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100 whitespace-nowrap cursor-pointer"
             >
               ตรวจรายละเอียดแจ้งเตือน ({anomalies.length})
             </button>
@@ -2059,8 +2059,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Incomplete Data Column */}
-          <div className="rounded-xl border border-amber-200/80 bg-white/80 p-3.5 space-y-2.5">
-            <p className="text-xs font-bold text-amber-900">
+          <div className="rounded-xl border border-amber-300 bg-white/95 p-3.5 space-y-2.5">
+            <p className="text-xs font-bold text-amber-950">
               ข้อมูลที่ยังไม่สมบูรณ์ / รอเติมเต็ม
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -2072,9 +2072,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     specialFilter: 'INCOMPLETE_ANY',
                   })
                 }
-                className="flex flex-col justify-between rounded-lg border border-amber-200 bg-[#FFF5E5] p-3 text-left transition-colors hover:border-amber-400 hover:bg-[#FFECD1] cursor-pointer"
+                className="flex flex-col justify-between rounded-lg border border-amber-300 bg-[#FCE0AF] p-3 text-left transition-colors hover:border-amber-500 hover:bg-[#FBD491] cursor-pointer"
               >
-                <span className="text-[11px] font-semibold text-amber-900">
+                <span className="text-[11px] font-bold text-amber-950">
                   ข้อมูลยังไม่ครบ/ผิดปกติ
                 </span>
                 <span className="mt-1 font-mono text-xl font-bold text-amber-950 tabular-nums">
@@ -2090,9 +2090,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     specialFilter: 'INCOMPLETE_ONEPLAN',
                   })
                 }
-                className="flex flex-col justify-between rounded-lg border border-rose-200 bg-[#FFF0F3] p-3 text-left transition-colors hover:border-rose-400 hover:bg-[#FFE3E9] cursor-pointer"
+                className="flex flex-col justify-between rounded-lg border border-rose-300 bg-[#FAD5DD] p-3 text-left transition-colors hover:border-rose-500 hover:bg-[#F8C2CE] cursor-pointer"
               >
-                <span className="text-[11px] font-semibold text-rose-900">
+                <span className="text-[11px] font-bold text-rose-950">
                   One Plan ไม่ครบ 7 ด้าน
                 </span>
                 <span className="mt-1 font-mono text-xl font-bold text-rose-950 tabular-nums">
@@ -2108,9 +2108,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     specialFilter: 'NO_CAREER_PLAN',
                   })
                 }
-                className="flex flex-col justify-between rounded-lg border border-orange-200 bg-[#FFF4EC] p-3 text-left transition-colors hover:border-orange-400 hover:bg-[#FFE7D6] cursor-pointer"
+                className="flex flex-col justify-between rounded-lg border border-orange-300 bg-[#FCDAC2] p-3 text-left transition-colors hover:border-orange-500 hover:bg-[#FACAA8] cursor-pointer"
               >
-                <span className="text-[11px] font-semibold text-orange-900">
+                <span className="text-[11px] font-bold text-orange-950">
                   ยังไม่มีแผนพัฒนาอาชีพ
                 </span>
                 <span className="mt-1 font-mono text-xl font-bold text-orange-950 tabular-nums">
@@ -2121,8 +2121,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* Special Data Column */}
-          <div className="rounded-xl border border-indigo-200/80 bg-white/80 p-3.5 space-y-2.5">
-            <p className="text-xs font-bold text-indigo-900">
+          <div className="rounded-xl border border-indigo-300 bg-white/95 p-3.5 space-y-2.5">
+            <p className="text-xs font-bold text-indigo-950">
               ข้อมูลเฉพาะ / กลุ่มเปราะบางสำคัญ
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -2134,9 +2134,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     specialFilter: 'DISABILITY_OR_DEPENDENT',
                   })
                 }
-                className="flex flex-col justify-between rounded-lg border border-violet-200 bg-[#F3EEFF] p-2.5 text-left transition-colors hover:border-violet-400 hover:bg-[#E9E0FF] cursor-pointer"
+                className="flex flex-col justify-between rounded-lg border border-violet-300 bg-[#E0D5FD] p-2.5 text-left transition-colors hover:border-violet-500 hover:bg-[#D2C2FB] cursor-pointer"
               >
-                <span className="text-[11px] font-semibold text-violet-900">
+                <span className="text-[11px] font-bold text-violet-950">
                   ผู้พิการ / พึ่งพิง
                 </span>
                 <span className="mt-1 font-mono text-lg font-bold text-violet-950 tabular-nums">
@@ -2152,9 +2152,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     specialFilter: 'OUT_OF_SCHOOL_YOUTH',
                   })
                 }
-                className="flex flex-col justify-between rounded-lg border border-sky-200 bg-[#EBF5FF] p-2.5 text-left transition-colors hover:border-sky-400 hover:bg-[#DCECFF] cursor-pointer"
+                className="flex flex-col justify-between rounded-lg border border-sky-300 bg-[#CFE6FD] p-2.5 text-left transition-colors hover:border-sky-500 hover:bg-[#BCDAFB] cursor-pointer"
               >
-                <span className="text-[11px] font-semibold text-sky-900">
+                <span className="text-[11px] font-bold text-sky-950">
                   เยาวชนนอกระบบ
                 </span>
                 <span className="mt-1 font-mono text-lg font-bold text-sky-950 tabular-nums">
@@ -2170,9 +2170,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     specialFilter: 'CHILDREN_OUT_OR_RISK',
                   })
                 }
-                className="flex flex-col justify-between rounded-lg border border-pink-200 bg-[#FFF0F6] p-2.5 text-left transition-colors hover:border-pink-400 hover:bg-[#FFE0EE] cursor-pointer"
+                className="flex flex-col justify-between rounded-lg border border-pink-300 bg-[#FAD4E5] p-2.5 text-left transition-colors hover:border-pink-500 hover:bg-[#F7C0D8] cursor-pointer"
               >
-                <span className="text-[11px] font-semibold text-pink-900">
+                <span className="text-[11px] font-bold text-pink-950">
                   บุตรหลุด/ไม่ได้เรียน
                 </span>
                 <span className="mt-1 font-mono text-lg font-bold text-pink-950 tabular-nums">
@@ -2188,9 +2188,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     specialFilter: 'FINANCIAL_DEFICIT',
                   })
                 }
-                className="flex flex-col justify-between rounded-lg border border-teal-200 bg-[#E8F8F4] p-2.5 text-left transition-colors hover:border-teal-400 hover:bg-[#D7F3EC] cursor-pointer"
+                className="flex flex-col justify-between rounded-lg border border-teal-300 bg-[#CBEFE6] p-2.5 text-left transition-colors hover:border-teal-500 hover:bg-[#B8E7DB] cursor-pointer"
               >
-                <span className="text-[11px] font-semibold text-teal-900">
+                <span className="text-[11px] font-bold text-teal-950">
                   มีหนี้/ขาดดุลการเงิน
                 </span>
                 <span className="mt-1 font-mono text-lg font-bold text-teal-950 tabular-nums">
