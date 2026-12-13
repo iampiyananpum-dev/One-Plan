@@ -413,7 +413,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                   <th className="px-2.5 py-2.5">พื้นที่</th>
                   <th className="px-2.5 py-2.5">ความพร้อม</th>
                   <th className="px-2.5 py-2.5">ความเปราะบาง / จุดสังเกต</th>
-                  <th className="px-2.5 py-2.5 text-right">รับ / จ่าย / หนี้ (บ.)</th>
+                  <th className="px-2.5 py-2.5">อาชีพที่ต้องการพัฒนา (ส่วนที่ 1)</th>
                   <th className="px-2.5 py-2.5">สถานะข้อมูล & ซิงค์</th>
                   <th className="px-3 py-2.5 text-right">จัดการ</th>
                 </tr>
@@ -454,6 +454,15 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                       : rec.syncStatus === 'pending'
                         ? 'รอซิงค์ข้อมูล'
                         : 'บันทึกในเครื่อง';
+                  const cp = normalizeCareerPlan(rec.careerPlan);
+                  const desiredCareerText = cp.desiredOccupations
+                    .map((x) => {
+                      const detail = x.detail.trim();
+                      const isOther = x.item.replace(/\s+/g, '') === 'อื่นๆ';
+                      if (isOther && detail) return detail;
+                      return detail ? `${x.item} (${detail})` : x.item;
+                    })
+                    .join(', ');
                   const statusTooltip = isIncomplete
                     ? `ยังไม่สมบูรณ์${recAnomalies.length > 0 ? ` (${recAnomalies.length} จุดตรวจ)` : ''} | ขาด: ${missingItems.join(' · ') || '-'} | One Plan ${info?.onePlanFilledCount ?? 0}/7 | ${info?.hasCareerPlan ? 'มีแผนอาชีพแล้ว' : 'ยังไม่มีแผนอาชีพ'} | ${syncLabel}`
                     : `ข้อมูลสมบูรณ์ (7/7 ด้าน) | ${info?.hasCareerPlan ? 'มีแผนอาชีพแล้ว' : 'ยังไม่มีแผนอาชีพ'} | ${syncLabel}`;
@@ -534,30 +543,24 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                         )}
                       </td>
 
-                      <td className="px-2.5 py-1.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                        <span className="font-medium text-slate-900">
-                          {rec.householdMonthlyIncome.toLocaleString()}
-                        </span>
-                        <span className="text-slate-400"> / </span>
-                        <span
-                          className={
-                            rec.householdMonthlyExpense > rec.householdMonthlyIncome
-                              ? 'font-bold text-rose-700'
-                              : 'text-slate-700'
-                          }
-                        >
-                          {rec.householdMonthlyExpense.toLocaleString()}
-                        </span>
-                        <span className="text-slate-400"> / </span>
-                        <span
-                          className={
-                            rec.householdDebt > 0
-                              ? 'font-bold text-rose-700'
-                              : 'text-slate-600'
-                          }
-                        >
-                          {rec.householdDebt.toLocaleString()}
-                        </span>
+                      <td
+                        className="max-w-[235px] px-2.5 py-1.5 text-xs whitespace-nowrap"
+                        title={
+                          desiredCareerText ||
+                          (rec.interestedOccupationDetail
+                            ? `ยังไม่ระบุในส่วนที่ 1 (ความสนใจเดิม: ${rec.interestedOccupationDetail})`
+                            : 'ยังไม่ระบุอาชีพในส่วนที่ 1')
+                        }
+                      >
+                        {desiredCareerText ? (
+                          <div className="truncate font-semibold text-teal-950">
+                            {desiredCareerText}
+                          </div>
+                        ) : (
+                          <span className="font-medium text-amber-900">
+                            ยังไม่ระบุอาชีพ (ส่วนที่ 1)
+                          </span>
+                        )}
                       </td>
 
                       <td className="px-2.5 py-1.5 text-xs whitespace-nowrap" title={statusTooltip}>

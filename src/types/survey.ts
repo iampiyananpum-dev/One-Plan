@@ -717,6 +717,68 @@ export function normalizeCareerPlan(raw?: Partial<CareerPlanData> | null): Caree
   };
 }
 
+function stripCareerGroupPrefix(title: string): string {
+  return title.replace(/^\d+\.\s*/, '').trim();
+}
+
+function joinThaiItems(items: string[]): string {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} และ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')} และ${items[items.length - 1]}`;
+}
+
+function formatCareerItemText(sel: CareerPlanItemSelection): string {
+  const detail = sel.detail.trim();
+  const isOther = sel.item.replace(/\s+/g, '') === 'อื่นๆ';
+  if (isOther && detail) {
+    return `${stripCareerGroupPrefix(sel.category)} (${detail})`;
+  }
+  return detail ? `${sel.item} (${detail})` : sel.item;
+}
+
+export function generateCareerPlanSummary(
+  plan: Pick<CareerPlanData, 'desiredOccupations' | 'existingCapitals' | 'developmentNeeds'>
+): string {
+  const sections: string[] = [];
+
+  if (plan.desiredOccupations.length > 0) {
+    const occText = joinThaiItems(plan.desiredOccupations.map(formatCareerItemText));
+    sections.push(`แนวทางอาชีพที่ต้องการพัฒนา: ต้องการประกอบอาชีพและสร้างรายได้ด้าน ${occText}`);
+  }
+
+  if (plan.existingCapitals.length > 0) {
+    const capText = joinThaiItems(plan.existingCapitals.map(formatCareerItemText));
+    sections.push(`ทุนและทรัพยากรที่มีอยู่เดิม: มีต้นทุนเดิมที่พร้อมต่อยอด ได้แก่ ${capText}`);
+  }
+
+  if (plan.developmentNeeds.length > 0) {
+    const grouped = new Map<string, string[]>();
+    plan.developmentNeeds.forEach((sel) => {
+      const cat = stripCareerGroupPrefix(sel.category) || 'ด้านอื่นๆ';
+      const arr = grouped.get(cat) || [];
+      arr.push(formatCareerItemText(sel));
+      grouped.set(cat, arr);
+    });
+
+    if (grouped.size === 1) {
+      const [[cat, items]] = Array.from(grouped.entries());
+      sections.push(
+        `แผนการพัฒนาและสิ่งที่ต้องการเรียนรู้/สนับสนุน (${cat}): ได้แก่ ${joinThaiItems(items)}`
+      );
+    } else {
+      const lines = Array.from(grouped.entries()).map(
+        ([cat, items]) => `- ${cat}: ${joinThaiItems(items)}`
+      );
+      sections.push(
+        `แผนการพัฒนาและสิ่งที่ต้องการเรียนรู้/สนับสนุนเพิ่มเติม:\n${lines.join('\n')}`
+      );
+    }
+  }
+
+  return sections.join('\n\n');
+}
+
 export function createEmptySurvey(): SurveyRecord {
   const now = new Date().toISOString();
   return {

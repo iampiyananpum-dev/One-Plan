@@ -165,10 +165,13 @@ export async function saveSheetConfigLocal(
   }
 }
 
+export type DraftSource = 'survey' | 'careerplan';
+
 export interface SurveyDraft {
   record: SurveyRecord;
   isEditingExisting: boolean;
   savedAt: string;
+  draftSource?: DraftSource;
 }
 
 const DRAFTS_STORAGE_KEY = 'oneplan_sadao_survey_drafts_v1';

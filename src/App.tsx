@@ -38,6 +38,7 @@ import {
   saveSheetConfigLocal,
   setActiveDraftIdLocal,
   SheetConnectionConfig,
+  DraftSource,
   SurveyDraft,
   upsertSurveyDraftLocal,
 } from './services/offlineStorage';
@@ -165,10 +166,15 @@ export default function App() {
             (d) => d.record.id === activeId
           );
           if (interrupted) {
-            setEditingRecord(interrupted.record);
-            setIsEditingExisting(interrupted.isEditingExisting);
-            setRestoredDraftAt(interrupted.savedAt);
-            setActiveTab('form');
+            if (interrupted.draftSource === 'careerplan') {
+              setCareerPlanSelectedId(interrupted.record.id);
+              setActiveTab('careerplan');
+            } else {
+              setEditingRecord(interrupted.record);
+              setIsEditingExisting(interrupted.isEditingExisting);
+              setRestoredDraftAt(interrupted.savedAt);
+              setActiveTab('form');
+            }
           }
         }
       })
@@ -550,6 +556,11 @@ export default function App() {
     );
     setRecords(nextRecords);
     await saveAllSurveysLocal(nextRecords);
+    const remainingDrafts = removeSurveyDraftLocal(recordId);
+    setDrafts(remainingDrafts);
+    if (getActiveDraftIdLocal() === recordId) {
+      setActiveDraftIdLocal(null);
+    }
 
     if (isOnline && user && user.emailVerified) {
       try {
@@ -768,12 +779,17 @@ export default function App() {
   };
 
   const saveDraftRecord = useCallback(
-    (rec: SurveyRecord, editingExistingFlag: boolean): string => {
+    (
+      rec: SurveyRecord,
+      editingExistingFlag: boolean,
+      draftSource: DraftSource = 'survey'
+    ): string => {
       const savedAt = new Date().toISOString();
       const nextDrafts = upsertSurveyDraftLocal({
         record: rec,
         isEditingExisting: editingExistingFlag,
         savedAt,
+        draftSource,
       });
       setDrafts(nextDrafts);
       return savedAt;
@@ -781,8 +797,30 @@ export default function App() {
     []
   );
 
+  const saveCareerPlanDraft = useCallback(
+    (rec: SurveyRecord, careerPlan: CareerPlanData, markActiveTab = true): string => {
+      const existingDraft = drafts.find((d) => d.record.id === rec.id);
+      const baseRecord = existingDraft ? existingDraft.record : rec;
+      const mergedRecord: SurveyRecord = {
+        ...baseRecord,
+        careerPlan,
+      };
+      const source: DraftSource =
+        existingDraft?.draftSource === 'survey' ? 'survey' : 'careerplan';
+      if (markActiveTab) {
+        setActiveDraftIdLocal(rec.id);
+      }
+      return saveDraftRecord(
+        mergedRecord,
+        existingDraft ? existingDraft.isEditingExisting : true,
+        source
+      );
+    },
+    [drafts, saveDraftRecord]
+  );
+
   const navigateToTab = (tab: ActiveTab) => {
-    if (tab !== 'form') {
+    if (tab !== 'form' && tab !== 'careerplan') {
       setActiveDraftIdLocal(null);
     }
     setActiveTab(tab);
@@ -813,6 +851,13 @@ export default function App() {
   };
 
   const handleResumeDraft = (draft: SurveyDraft) => {
+    if (draft.draftSource === 'careerplan') {
+      setCareerDrillPreset(null);
+      setCareerPlanSelectedId(draft.record.id);
+      setActiveDraftIdLocal(draft.record.id);
+      setActiveTab('careerplan');
+      return;
+    }
     setEditingRecord(draft.record);
     setIsEditingExisting(draft.isEditingExisting);
     setRestoredDraftAt(draft.savedAt);
@@ -1182,69 +1227,92 @@ export default function App() {
             <span>{cloudError}</span>
           </div>
         )}
-        {/* Saved Drafts Recovery Banner (Highlighted Incomplete Drafts) */}
-        {!loadingLocal && activeTab !== 'form' && drafts.length > 0 && (
-          <div className="mb-5 rounded-xl border border-amber-300 bg-[#FCEBCE] p-4 shadow-xs no-print">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
-                <FileCheck2 className="h-4 w-4 shrink-0 text-amber-700" />
-                <span>
-                  มีร่างแบบสำรวจที่ยังกรอกไม่สมบูรณ์ในเครื่อง ({drafts.length} รายการ)
+        {/* Saved Drafts Recovery Banner (Unified across Survey & Career Plan) */}
+        {(() => {
+          const visibleDrafts =
+            activeTab === 'form'
+              ? []
+              : activeTab === 'careerplan'
+                ? drafts.filter((d) => d.draftSource !== 'careerplan')
+                : drafts;
+          if (loadingLocal || visibleDrafts.length === 0) return null;
+          return (
+            <div className="mb-5 rounded-xl border border-amber-300 bg-[#FCEBCE] p-4 shadow-xs no-print">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
+                  <FileCheck2 className="h-4 w-4 shrink-0 text-amber-700" />
+                  <span>
+                    มีร่างข้อมูลที่ยังไม่ได้บันทึกยืนยันในเครื่อง ({visibleDrafts.length} รายการ)
+                  </span>
+                </div>
+                <span className="text-xs text-amber-800">
+                  สามารถกด "กรอกต่อ" เพื่อทำต่อจากจุดเดิมในหน้านั้นได้ทันที
                 </span>
               </div>
-              <span className="text-xs text-amber-800">
-                สามารถกด "กรอกต่อ" เพื่อทำต่อจากจุดเดิมได้ทันที
-              </span>
-            </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              {drafts.map((draft) => {
-                const name =
-                  draft.record.fullName.trim() || 'แบบสำรวจใหม่ (ยังไม่ระบุชื่อ)';
-                const savedTime = new Date(draft.savedAt).toLocaleString(
-                  'th-TH',
-                  {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  }
-                );
-                return (
-                  <div
-                    key={draft.record.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200/90 bg-white px-3.5 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
-                        {name}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {draft.isEditingExisting ? 'ร่างการแก้ไข' : 'ร่างใหม่'} ·{' '}
-                        {draft.record.operationalUnit} · บันทึกร่าง {savedTime}
-                      </p>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {visibleDrafts.map((draft) => {
+                  const name =
+                    draft.record.fullName.trim() || 'แบบสำรวจใหม่ (ยังไม่ระบุชื่อ)';
+                  const savedTime = new Date(draft.savedAt).toLocaleString(
+                    'th-TH',
+                    {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    }
+                  );
+                  const sourceLabel =
+                    draft.draftSource === 'careerplan'
+                      ? 'ร่างแผนพัฒนาอาชีพ'
+                      : draft.isEditingExisting
+                        ? 'ร่างการแก้ไขแบบสำรวจ'
+                        : 'ร่างแบบสำรวจใหม่';
+                  return (
+                    <div
+                      key={draft.record.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200/90 bg-white px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900">
+                          {name}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          <span
+                            className={`font-semibold ${
+                              draft.draftSource === 'careerplan'
+                                ? 'text-violet-800'
+                                : 'text-amber-800'
+                            }`}
+                          >
+                            {sourceLabel}
+                          </span>{' '}
+                          · {draft.record.operationalUnit} · บันทึกร่าง {savedTime}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleResumeDraft(draft)}
+                          className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer"
+                        >
+                          กรอกต่อ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDraftWithConfirm(draft)}
+                          aria-label={`ลบร่าง ${name}`}
+                          className="rounded-lg border border-rose-200 bg-[#FFF5F6] p-1.5 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleResumeDraft(draft)}
-                        className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer"
-                      >
-                        กรอกต่อ
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteDraftWithConfirm(draft)}
-                        aria-label={`ลบร่าง ${name}`}
-                        className="rounded-lg border border-rose-200 bg-[#FFF5F6] p-1.5 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {loadingLocal ? (
           <div className="space-y-4">
@@ -1330,8 +1398,41 @@ export default function App() {
         ) : activeTab === 'careerplan' ? (
           <CareerPlanView
             records={records}
+            drafts={drafts}
             initialSelectedRecordId={careerPlanSelectedId}
             drillPreset={careerDrillPreset}
+            onAutoSaveCareerDraft={(rec, careerPlan, markActive = true) =>
+              saveCareerPlanDraft(rec, careerPlan, markActive)
+            }
+            onManualSaveCareerDraft={(rec, careerPlan) => {
+              const savedAt = saveCareerPlanDraft(rec, careerPlan, true);
+              setSyncNotice('บันทึกร่างแผนพัฒนาอาชีพลงเครื่องแล้ว');
+              return savedAt;
+            }}
+            onDiscardCareerDraft={(recordId, onResetConfirmed) => {
+              const hasStoredDraft = drafts.some((d) => d.record.id === recordId);
+              if (!hasStoredDraft) {
+                onResetConfirmed();
+                return;
+              }
+              setConfirmState({
+                open: true,
+                title: 'ยืนยันการลบร่างแผนพัฒนาอาชีพ',
+                description:
+                  'หากกดยืนยัน ระบบจะลบร่างแผนพัฒนาอาชีพที่กรอกค้างไว้ในเครื่อง และย้อนกลับเป็นข้อมูลล่าสุดที่บันทึกไว้ในระบบ',
+                confirmLabel: 'ยืนยันลบร่าง',
+                danger: true,
+                onConfirm: () => {
+                  setConfirmState((s) => ({ ...s, open: false }));
+                  const next = removeSurveyDraftLocal(recordId);
+                  setDrafts(next);
+                  if (getActiveDraftIdLocal() === recordId) {
+                    setActiveDraftIdLocal(null);
+                  }
+                  onResetConfirmed();
+                },
+              });
+            }}
             onSaveCareerPlan={handleSaveCareerPlan}
             onExportExcel={(filtered) =>
               exportSurveysToExcel(filtered, 'แผนพัฒนาอาชีพ_ธุรกิจ_อ.สะเดา')

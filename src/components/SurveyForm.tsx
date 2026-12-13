@@ -49,6 +49,7 @@ import {
   THAI_WELFARE_AGENCIES,
   TargetGroup,
   VULNERABILITY_OPTIONS,
+  generateCareerPlanSummary,
   normalizeCareerPlan,
 } from '../types/survey';
 import {
@@ -157,7 +158,14 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
           partners: [...(initialRecord.onePlan.communitySocial.partners || [])],
         },
       },
-      careerPlan: normalizeCareerPlan(initialRecord.careerPlan),
+      careerPlan: (() => {
+        const cp = normalizeCareerPlan(initialRecord.careerPlan);
+        if (cp.businessGoalSummary.trim() === '') {
+          const auto = generateCareerPlanSummary(cp);
+          if (auto) cp.businessGoalSummary = auto;
+        }
+        return cp;
+      })(),
       hasHouseholdLink: Boolean(
         initialRecord.hasHouseholdLink && initialRecord.linkedLearnerId
       ),

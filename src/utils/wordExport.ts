@@ -560,7 +560,10 @@ export async function exportCareerPlanToWord(
                 size: 26,
                 spacingAfter: 40,
               }),
-              pLine(cp.businessGoalSummary),
+              ...cp.businessGoalSummary
+                .split(/\r?\n/)
+                .filter((line) => line.trim() !== '')
+                .map((line) => pLine(line)),
             ]
           : []),
       ],

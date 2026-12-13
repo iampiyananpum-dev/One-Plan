@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Layers,
+  RefreshCw,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -15,6 +16,7 @@ import {
   CareerPlanCatalogGroup,
   CareerPlanData,
   CareerPlanItemSelection,
+  generateCareerPlanSummary,
   makeCareerSelectionId,
   normalizeCareerPlan,
 } from '../types/survey';
@@ -39,6 +41,41 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
   const plan = useMemo(() => normalizeCareerPlan(value), [value]);
   const [activePart, setActivePart] = useState<PartFilter>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const userClearedSummaryRef = useRef(false);
+
+  const autoSummary = useMemo(
+    () => generateCareerPlanSummary(plan),
+    [plan.desiredOccupations, plan.existingCapitals, plan.developmentNeeds]
+  );
+
+  useEffect(() => {
+    if (
+      !userClearedSummaryRef.current &&
+      plan.businessGoalSummary.trim() === '' &&
+      autoSummary !== ''
+    ) {
+      onChange({
+        ...plan,
+        businessGoalSummary: autoSummary,
+      });
+    }
+  }, [autoSummary, plan.businessGoalSummary]);
+
+  const applyPlanUpdateWithAutoSummary = (nextPlanWithoutSummary: CareerPlanData) => {
+    const prevAuto = generateCareerPlanSummary(plan).trim();
+    const nextAuto = generateCareerPlanSummary(nextPlanWithoutSummary);
+    const currentTrimmed = plan.businessGoalSummary.trim();
+    const shouldAutoSync =
+      (currentTrimmed === '' && !userClearedSummaryRef.current) ||
+      currentTrimmed === prevAuto;
+
+    onChange({
+      ...nextPlanWithoutSummary,
+      businessGoalSummary: shouldAutoSync
+        ? nextAuto
+        : nextPlanWithoutSummary.businessGoalSummary,
+    });
+  };
 
   const toggleGroupCollapse = (groupId: string) => {
     setCollapsedGroups((prev) => ({
@@ -67,7 +104,7 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
           },
         ];
 
-    onChange({
+    applyPlanUpdateWithAutoSummary({
       ...plan,
       [listKey]: nextList,
     });
@@ -83,7 +120,7 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
     const nextList = plan[listKey].map((x) =>
       x.id === id ? { ...x, detail } : x
     );
-    onChange({
+    applyPlanUpdateWithAutoSummary({
       ...plan,
       [listKey]: nextList,
     });
@@ -422,23 +459,51 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
         )}
 
       {/* Business / Career Plan Summary Note */}
-      <div className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs">
-        <label className="flex items-center gap-2 text-xs font-bold text-slate-800 sm:text-sm">
-          <Target className="h-4 w-4 text-[#0D5C63]" />
-          สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน (ถ้ามี)
-        </label>
+      <div className="rounded-xl border border-teal-300 bg-[#F4FBF8] p-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-900 sm:text-sm">
+            <Target className="h-4 w-4 text-[#0D5C63]" />
+            สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน (ถ้ามี)
+          </label>
+          {autoSummary && (
+            <button
+              type="button"
+              onClick={() => {
+                userClearedSummaryRef.current = false;
+                onChange({
+                  ...plan,
+                  businessGoalSummary: autoSummary,
+                });
+              }}
+              disabled={plan.businessGoalSummary.trim() === autoSummary.trim()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-300 bg-[#C7EDE1] px-3 py-1.5 text-xs font-semibold text-teal-950 hover:bg-[#B2E3D4] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              ดึงสรุปจากส่วนที่ 1–3 ใหม่
+            </button>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-slate-600">
+          {plan.businessGoalSummary.trim() !== '' &&
+          autoSummary !== '' &&
+          plan.businessGoalSummary.trim() !== autoSummary.trim()
+            ? 'กำลังใช้ข้อความที่คุณปรับแต่งเอง (หากติ๊กหัวข้อเพิ่ม สามารถกดปุ่ม "ดึงสรุปจากส่วนที่ 1–3 ใหม่" เพื่อจัดเรียงใหม่ได้)'
+            : 'ระบบดึงข้อมูลจากการติ๊กและกรอกรายละเอียดในส่วนที่ 1–3 มาสรุปให้อัตโนมัติ สามารถพิมพ์เพิ่มเติมหรือปรับแต่งประโยคให้สละสลวยขึ้นได้เลย'}
+        </p>
         <textarea
-          rows={3}
+          rows={6}
           value={plan.businessGoalSummary}
-          onChange={(e) =>
+          onChange={(e) => {
+            const nextVal = e.target.value;
+            userClearedSummaryRef.current = nextVal.trim() === '';
             onChange({
               ...plan,
-              businessGoalSummary: e.target.value,
-            })
-          }
+              businessGoalSummary: nextVal,
+            });
+          }}
           maxLength={2000}
-          placeholder="เช่น เป้าหมายรายได้ต่อเดือน แผนต่อยอดจากทุนเดิมที่มี ลำดับความเร่งด่วนในการฝึกอบรม/จัดหาเครื่องมือ หรือแนวทางเชื่อมโยงตลาด..."
-          className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:border-[#0D5C63] focus:outline-none"
+          placeholder="เมื่อเลือกข้อมูลในส่วนที่ 1–3 ระบบจะดึงมาสรุปให้โดยอัตโนมัติ หรือพิมพ์เพิ่มเติม เช่น เป้าหมายรายได้ต่อเดือน แผนต่อยอดจากทุนเดิมที่มี และแนวทางเชื่อมโยงตลาด..."
+          className="mt-2.5 w-full rounded-lg border border-teal-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed text-slate-900 focus:border-[#0D5C63] focus:outline-none"
         />
       </div>
     </div>

@@ -4,12 +4,15 @@ import {
   BarChart3,
   Briefcase,
   CheckCircle2,
+  Clock,
   Download,
   Edit3,
   ExternalLink,
+  FileCheck2,
   FileText,
   Layers,
   Printer,
+  RotateCcw,
   Save,
   Search,
   Sparkles,
@@ -24,8 +27,10 @@ import {
   OPERATIONAL_UNITS,
   OperationalUnit,
   SurveyRecord,
+  generateCareerPlanSummary,
   normalizeCareerPlan,
 } from '../types/survey';
+import { SurveyDraft } from '../services/offlineStorage';
 import { CareerPlanEditor } from './CareerPlanEditor';
 import { exportCareerPlanToWord } from '../utils/wordExport';
 
@@ -33,16 +38,28 @@ type CareerViewMode = 'individual' | 'analytics';
 
 interface CareerPlanViewProps {
   records: SurveyRecord[];
+  drafts?: SurveyDraft[];
   initialSelectedRecordId?: string;
   drillPreset?: CareerPlanPreset | null;
+  onAutoSaveCareerDraft?: (
+    record: SurveyRecord,
+    careerPlan: CareerPlanData,
+    markActive?: boolean
+  ) => string;
+  onManualSaveCareerDraft?: (record: SurveyRecord, careerPlan: CareerPlanData) => string;
+  onDiscardCareerDraft?: (recordId: string, onResetConfirmed: () => void) => void;
   onSaveCareerPlan: (recordId: string, careerPlan: CareerPlanData) => Promise<void>;
   onExportExcel: (filteredRecords: SurveyRecord[]) => void;
 }
 
 export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
   records,
+  drafts = [],
   initialSelectedRecordId,
   drillPreset = null,
+  onAutoSaveCareerDraft,
+  onManualSaveCareerDraft,
+  onDiscardCareerDraft,
   onSaveCareerPlan,
   onExportExcel,
 }) => {
@@ -74,9 +91,18 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
   const [dirty, setDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveToast, setSaveToast] = useState('');
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [restoredDraftAt, setRestoredDraftAt] = useState<string | null>(null);
+  const [manualDraftToast, setManualDraftToast] = useState(false);
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [printBlockedNotice, setPrintBlockedNotice] = useState(false);
   const printTimerRef = useRef<number | null>(null);
+  const hasUserEditedRef = useRef(false);
+  const didSaveOrDiscardRef = useRef(false);
+  const draftPlanRef = useRef(draftPlan);
+  draftPlanRef.current = draftPlan;
+  const autoSaveFnRef = useRef(onAutoSaveCareerDraft);
+  autoSaveFnRef.current = onAutoSaveCareerDraft;
 
   useEffect(() => {
     return () => {
@@ -137,33 +163,176 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
     () => activeRecords.find((r) => r.id === selectedRecordId) || null,
     [activeRecords, selectedRecordId]
   );
+  const selectedRecordRef = useRef(selectedRecord);
+  selectedRecordRef.current = selectedRecord;
 
-  // Sync draftPlan whenever switching selected household
-  useEffect(() => {
-    if (selectedRecord) {
-      setDraftPlan(normalizeCareerPlan(selectedRecord.careerPlan));
-      setDirty(false);
-      setSaveToast('');
+  const draftMap = useMemo(
+    () => new Map(drafts.map((d) => [d.record.id, d])),
+    [drafts]
+  );
+  const currentRecordDraft = selectedRecord
+    ? draftMap.get(selectedRecord.id) || null
+    : null;
+
+  const buildInitialPlanForRecord = (
+    rec: SurveyRecord,
+    existingDraft: SurveyDraft | null
+  ): CareerPlanData => {
+    const plan = normalizeCareerPlan(
+      existingDraft ? existingDraft.record.careerPlan : rec.careerPlan
+    );
+    if (!existingDraft && plan.businessGoalSummary.trim() === '') {
+      const auto = generateCareerPlanSummary(plan);
+      if (auto) plan.businessGoalSummary = auto;
     }
-  }, [selectedRecord?.id]);
+    return plan;
+  };
+
+  const [loadedRecordId, setLoadedRecordId] = useState<string>('');
+  if (selectedRecord && selectedRecord.id !== loadedRecordId) {
+    const existingDraft = draftMap.get(selectedRecord.id) || null;
+    setLoadedRecordId(selectedRecord.id);
+    setDraftPlan(buildInitialPlanForRecord(selectedRecord, existingDraft));
+    setDirty(false);
+    setSaveToast('');
+    setManualDraftToast(false);
+    setDraftSavedAt(existingDraft ? existingDraft.savedAt : null);
+    setRestoredDraftAt(existingDraft ? existingDraft.savedAt : null);
+    hasUserEditedRef.current = false;
+    didSaveOrDiscardRef.current = false;
+  }
+
+  const flushActiveCareerDraft = (markActive = true) => {
+    if (
+      hasUserEditedRef.current &&
+      !didSaveOrDiscardRef.current &&
+      selectedRecordRef.current &&
+      autoSaveFnRef.current
+    ) {
+      const savedAt = autoSaveFnRef.current(
+        selectedRecordRef.current,
+        draftPlanRef.current,
+        markActive
+      );
+      hasUserEditedRef.current = false;
+      return savedAt;
+    }
+    return null;
+  };
+
+  const selectLearnerWithDraftFlush = (nextId: string) => {
+    if (nextId !== selectedRecordId) {
+      flushActiveCareerDraft(true);
+    }
+    setSelectedRecordId(nextId);
+  };
+
+  // Auto-save career plan draft 400ms after edits
+  useEffect(() => {
+    if (
+      !hasUserEditedRef.current ||
+      didSaveOrDiscardRef.current ||
+      !selectedRecordRef.current ||
+      !autoSaveFnRef.current
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (
+        hasUserEditedRef.current &&
+        !didSaveOrDiscardRef.current &&
+        selectedRecordRef.current &&
+        autoSaveFnRef.current
+      ) {
+        const savedAt = autoSaveFnRef.current(
+          selectedRecordRef.current,
+          draftPlanRef.current,
+          true
+        );
+        setDraftSavedAt(savedAt);
+        hasUserEditedRef.current = false;
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [draftPlan, dirty]);
+
+  // Flush draft immediately when closing tab or leaving the view
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      flushActiveCareerDraft(true);
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      flushActiveCareerDraft(false);
+    };
+  }, []);
 
   const handlePlanChange = (next: CareerPlanData) => {
+    didSaveOrDiscardRef.current = false;
+    hasUserEditedRef.current = true;
     setDraftPlan(next);
     setDirty(true);
     setSaveToast('');
   };
 
+  const handleManualDraftSave = () => {
+    if (!selectedRecord) return;
+    didSaveOrDiscardRef.current = false;
+    hasUserEditedRef.current = false;
+    const fn = onManualSaveCareerDraft || onAutoSaveCareerDraft;
+    if (fn) {
+      const savedAt = fn(selectedRecord, draftPlanRef.current);
+      setDraftSavedAt(savedAt);
+      setRestoredDraftAt(savedAt);
+      setManualDraftToast(true);
+      window.setTimeout(() => setManualDraftToast(false), 3000);
+    }
+  };
+
+  const handleDiscardDraftClick = () => {
+    if (!selectedRecord) return;
+    const resetToSaved = () => {
+      didSaveOrDiscardRef.current = true;
+      hasUserEditedRef.current = false;
+      setDraftPlan(buildInitialPlanForRecord(selectedRecord, null));
+      setDirty(false);
+      setDraftSavedAt(null);
+      setRestoredDraftAt(null);
+      setManualDraftToast(false);
+      setSaveToast('');
+    };
+    if (onDiscardCareerDraft) {
+      onDiscardCareerDraft(selectedRecord.id, resetToSaved);
+    } else {
+      resetToSaved();
+    }
+  };
+
   const handleSave = async () => {
     if (!selectedRecord || isSaving) return;
+    didSaveOrDiscardRef.current = true;
+    hasUserEditedRef.current = false;
     setIsSaving(true);
     try {
       await onSaveCareerPlan(selectedRecord.id, draftPlan);
       setDirty(false);
+      setDraftSavedAt(null);
+      setRestoredDraftAt(null);
+      setManualDraftToast(false);
       setSaveToast('บันทึกแผนอาชีพและซิงค์ข้อมูลเรียบร้อยแล้ว');
     } finally {
       setIsSaving(false);
     }
   };
+
+  const formattedDraftTime = draftSavedAt
+    ? new Date(draftSavedAt).toLocaleTimeString('th-TH', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
 
   const handlePrint = () => {
     setPrintBlockedNotice(false);
@@ -415,21 +584,28 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
           {mode === 'individual' && (
             <select
               value={selectedRecordId}
-              onChange={(e) => setSelectedRecordId(e.target.value)}
+              onChange={(e) => selectLearnerWithDraftFlush(e.target.value)}
               className="min-w-64 max-w-md rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-violet-500 focus:outline-none"
             >
               {activeRecords.length === 0 ? (
                 <option value="">ยังไม่มีข้อมูลแบบสำรวจ</option>
               ) : (
                 activeRecords.map((r) => {
-                  const cp = normalizeCareerPlan(r.careerPlan);
+                  const hasDraft = draftMap.has(r.id);
+                  const cp = normalizeCareerPlan(
+                    hasDraft ? draftMap.get(r.id)!.record.careerPlan : r.careerPlan
+                  );
                   const count =
                     cp.desiredOccupations.length +
                     cp.existingCapitals.length +
                     cp.developmentNeeds.length;
                   return (
                     <option key={r.id} value={r.id}>
-                      {count === 0 ? '⚠ [ยังไม่มีแผน] ' : ''}
+                      {hasDraft
+                        ? '📝 [มีร่าง] '
+                        : count === 0
+                          ? '⚠ [ยังไม่มีแผน] '
+                          : ''}
                       {r.fullName || '(ไม่ระบุชื่อ)'} · {r.operationalUnit} (
                       {count > 0 ? `กรอกแล้ว ${count} ข้อ` : 'ยังไม่กรอกแผนอาชีพ'})
                     </option>
@@ -547,9 +723,21 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 no-print">
-                {dirty && (
+                <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white/80 px-2.5 py-1 text-xs font-medium text-slate-700 tabular-nums">
+                  <Clock className="h-3.5 w-3.5 text-teal-700" />
+                  {formattedDraftTime
+                    ? `บันทึกร่างแล้ว ${formattedDraftTime} น.`
+                    : 'บันทึกร่างอัตโนมัติระหว่างกรอก'}
+                </span>
+                {manualDraftToast && (
+                  <span className="inline-flex items-center gap-1 rounded border border-amber-300 bg-[#FBE0A3] px-2.5 py-1 text-xs font-bold text-amber-950">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    บันทึกร่างไว้ในเครื่องแล้ว
+                  </span>
+                )}
+                {dirty && !manualDraftToast && (
                   <span className="rounded border border-amber-400 bg-[#FCE5B5] px-2.5 py-1 text-xs font-bold text-amber-950">
-                    มีการแก้ไขที่ยังไม่บันทึก
+                    รออัปเดตเข้าระบบกลาง
                   </span>
                 )}
                 {saveToast && (
@@ -557,6 +745,25 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {saveToast}
                   </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleManualDraftSave}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-[#FBE0A3] px-3.5 py-2 text-xs sm:text-sm font-semibold text-amber-950 hover:bg-[#F8D382] whitespace-nowrap cursor-pointer"
+                >
+                  <FileCheck2 className="h-4 w-4 text-amber-800" />
+                  บันทึกร่างไว้ก่อน
+                </button>
+                {(currentRecordDraft || dirty) && (
+                  <button
+                    type="button"
+                    onClick={handleDiscardDraftClick}
+                    title="ลบร่างและคืนค่ากลับเป็นข้อมูลล่าสุดที่บันทึกไว้"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-[#FADDE4] px-3 py-2 text-xs font-semibold text-rose-900 hover:bg-[#F7C6D2] whitespace-nowrap cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    ลบร่าง
+                  </button>
                 )}
                 <button
                   type="button"
@@ -570,9 +777,29 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
               </div>
             </div>
 
+            {restoredDraftAt && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-[#FCEBCE] px-3.5 py-2.5 text-xs text-amber-950 no-print">
+                <div className="flex items-center gap-2 font-medium">
+                  <FileCheck2 className="h-4 w-4 shrink-0 text-amber-700" />
+                  <span>
+                    กู้คืนข้อมูลร่างแผนพัฒนาอาชีพที่กรอกค้างไว้เรียบร้อยแล้ว (บันทึกร่างล่าสุดเมื่อ{' '}
+                    {new Date(restoredDraftAt).toLocaleString('th-TH', {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })}
+                    ) — สามารถแก้ไขต่อ หรือกด &ldquo;บันทึกแผนพัฒนาอาชีพ&rdquo; เพื่อยืนยันข้อมูลได้เลย
+                  </span>
+                </div>
+              </div>
+            )}
+
             {/* Interactive 3-Part Editor (Hidden on print; replaced cleanly by formal print sheet below) */}
             <div className="mt-4 no-print">
-              <CareerPlanEditor value={draftPlan} onChange={handlePlanChange} />
+              <CareerPlanEditor
+                key={selectedRecord.id}
+                value={draftPlan}
+                onChange={handlePlanChange}
+              />
             </div>
 
             {/* Bottom Sticky Save Bar */}
@@ -585,16 +812,29 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                 : อาชีพ {draftPlan.desiredOccupations.length} ข้อ · ทุนเดิม{' '}
                 {draftPlan.existingCapitals.length} ข้อ · ความต้องการพัฒนา{' '}
                 {draftPlan.developmentNeeds.length} ข้อ
+                <span className="ml-2 text-teal-900/80">
+                  · ระบบบันทึกร่างอัตโนมัติลงเครื่องตลอดเวลา
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-400 bg-[#B2E8DA] px-5 py-2 text-sm font-bold text-teal-950 hover:bg-[#9DDFCE] disabled:opacity-60 cursor-pointer"
-              >
-                <Save className="h-4 w-4 text-teal-900" />
-                {isSaving ? 'กำลังบันทึก...' : 'บันทึกแผนพัฒนาอาชีพ'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleManualDraftSave}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-[#FBE0A3] px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-[#F8D382] whitespace-nowrap cursor-pointer"
+                >
+                  <FileCheck2 className="h-4 w-4 text-amber-800" />
+                  บันทึกร่างไว้ก่อน
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-teal-400 bg-[#B2E8DA] px-5 py-2 text-sm font-bold text-teal-950 hover:bg-[#9DDFCE] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                >
+                  <Save className="h-4 w-4 text-teal-900" />
+                  {isSaving ? 'กำลังบันทึก...' : 'บันทึกแผนพัฒนาอาชีพ'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1013,7 +1253,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                             </ul>
                           )}
                           {cp.businessGoalSummary && (
-                            <p className="mt-1.5 border-t border-slate-100 pt-1 text-[11px] text-teal-800">
+                            <p className="mt-1.5 border-t border-slate-100 pt-1 text-[11px] text-teal-800 whitespace-pre-line">
                               เป้าหมาย: {cp.businessGoalSummary}
                             </p>
                           )}
@@ -1022,7 +1262,7 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              setSelectedRecordId(rec.id);
+                              selectLearnerWithDraftFlush(rec.id);
                               setMode('individual');
                             }}
                             className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-[#F2ECFF] px-2.5 py-1.5 text-xs font-semibold text-violet-950 hover:bg-[#E4D9FF] whitespace-nowrap cursor-pointer"
