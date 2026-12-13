@@ -47,17 +47,6 @@ interface SurveyListViewProps {
   onExportExcel: (filteredRecords: SurveyRecord[]) => void;
 }
 
-const SPECIAL_TAG_TONE_CLASSES: Record<
-  RecordHighlightInfo['specialBadges'][number]['tone'],
-  string
-> = {
-  lavender: 'border-violet-300 bg-[#E4DAFE] text-violet-950',
-  sky: 'border-sky-300 bg-[#CFE7FE] text-sky-950',
-  peach: 'border-orange-300 bg-[#FADAC8] text-orange-950',
-  mint: 'border-emerald-300 bg-[#C7EEDB] text-emerald-950',
-  rose: 'border-rose-300 bg-[#FAD4DF] text-rose-950',
-};
-
 export const SurveyListView: React.FC<SurveyListViewProps> = ({
   records,
   initialFilterAnomaliesOnly = false,
@@ -231,7 +220,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                 ·
               </span>
               <span className="font-bold text-amber-950">
-                แถวสีครีมทอง = ข้อมูลยังไม่สมบูรณ์หรือพบจุดตรวจสอบ
+                1 คน = 1 บรรทัด (เส้นบรรทัดสีครีม = ข้อมูลยังไม่สมบูรณ์หรือพบจุดตรวจสอบ)
               </span>
             </p>
           </div>
@@ -407,7 +396,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
         </div>
       </div>
 
-      {/* Records Table */}
+      {/* Single-Line Notebook-Ruled Records Table (1 person = 1 line, horizontal rules only) */}
       <div className="overflow-hidden rounded-xl border border-sky-300 bg-white shadow-xs">
         {filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-600">
@@ -415,19 +404,22 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-sky-300 bg-[#CEE4FE] text-xs font-bold text-sky-950">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="border-b-2 border-sky-400 bg-[#CBE3FE] text-xs font-bold text-sky-950 whitespace-nowrap">
                 <tr>
-                  <th className="px-4 py-3">ผู้ร่วมเรียนรู้ / กลุ่มข้อมูลเฉพาะ</th>
-                  <th className="px-3 py-3">พื้นที่</th>
-                  <th className="px-3 py-3">ความพร้อม / เปราะบาง</th>
-                  <th className="px-3 py-3 text-right">รายได้/หนี้สินครัวเรือน</th>
-                  <th className="px-3 py-3">ความสมบูรณ์ข้อมูล & ซิงค์</th>
-                  <th className="px-4 py-3 text-right">จัดการ</th>
+                  <th className="w-10 px-2.5 py-2.5 text-center">#</th>
+                  <th className="px-3 py-2.5">ผู้ร่วมเรียนรู้</th>
+                  <th className="px-2.5 py-2.5">อายุ / เบอร์โทร</th>
+                  <th className="px-2.5 py-2.5">พื้นที่</th>
+                  <th className="px-2.5 py-2.5">ความพร้อม</th>
+                  <th className="px-2.5 py-2.5">ความเปราะบาง / จุดสังเกต</th>
+                  <th className="px-2.5 py-2.5 text-right">รับ / จ่าย / หนี้ (บ.)</th>
+                  <th className="px-2.5 py-2.5">สถานะข้อมูล & ซิงค์</th>
+                  <th className="px-3 py-2.5 text-right">จัดการ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
-                {filtered.map((rec) => {
+              <tbody>
+                {filtered.map((rec, rowIdx) => {
                   const info = highlightByRecordId.get(rec.id);
                   const recAnomalies = info?.anomalies || [];
                   const isIncomplete = Boolean(info?.isIncomplete);
@@ -437,202 +429,182 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                     rec.titlePrefix === 'อื่นๆ'
                       ? rec.customTitlePrefix
                       : rec.titlePrefix;
+                  const partner = getPairedPartner(rec, activeRecords);
+                  const learnerTooltip = [
+                    `${prefix} ${rec.fullName || '(ยังไม่ระบุชื่อ)'}`,
+                    TARGET_GROUP_SHORT_LABELS[rec.targetGroup],
+                    rec.learnerCharacteristic || '',
+                    `สมาชิก ${rec.householdMemberCount} คน`,
+                    rec.hasChildren ? `บุตร ${rec.children.length} คน` : '',
+                    partner
+                      ? `เชื่อมโยงครัวเรือนกับ ${formatLearnerFullName(partner)}${
+                          rec.householdLinkRelation ? ` (${rec.householdLinkRelation})` : ''
+                        }`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  const vulnLineText = [
+                    ...specialBadges.map((b) => `[${b.label}]`),
+                    ...rec.vulnerabilities,
+                  ].join(' · ');
+                  const syncLabel =
+                    rec.syncStatus === 'synced'
+                      ? 'ซิงค์ Google Sheet แล้ว'
+                      : rec.syncStatus === 'pending'
+                        ? 'รอซิงค์ข้อมูล'
+                        : 'บันทึกในเครื่อง';
+                  const statusTooltip = isIncomplete
+                    ? `ยังไม่สมบูรณ์${recAnomalies.length > 0 ? ` (${recAnomalies.length} จุดตรวจ)` : ''} | ขาด: ${missingItems.join(' · ') || '-'} | One Plan ${info?.onePlanFilledCount ?? 0}/7 | ${info?.hasCareerPlan ? 'มีแผนอาชีพแล้ว' : 'ยังไม่มีแผนอาชีพ'} | ${syncLabel}`
+                    : `ข้อมูลสมบูรณ์ (7/7 ด้าน) | ${info?.hasCareerPlan ? 'มีแผนอาชีพแล้ว' : 'ยังไม่มีแผนอาชีพ'} | ${syncLabel}`;
+
                   return (
                     <tr
                       key={rec.id}
-                      className={`align-top transition-colors ${
+                      className={`border-b border-sky-300/80 last:border-b-0 transition-colors ${
                         isIncomplete
-                          ? 'bg-[#FDEFD4] hover:bg-[#FCE2B4]'
-                          : 'bg-white hover:bg-[#E7F4FE]'
+                          ? 'bg-[#FFF6E3] hover:bg-[#FCE6BA]'
+                          : 'bg-white even:bg-[#F5FAFF] hover:bg-[#DCF0FE]'
                       }`}
                     >
-                      <td className="px-4 py-3">
-                        <div
-                          className={`inline-block rounded-md border border-l-4 px-2.5 py-1 text-sm font-bold ${
-                            rec.targetGroup === 'eef_scholarship_household'
-                              ? 'border-indigo-300 border-l-indigo-600 bg-gradient-to-r from-[#DFD8FE] to-[#CFE6FE] text-indigo-950'
-                              : 'border-teal-300 border-l-teal-600 bg-gradient-to-r from-[#C6EFE4] to-[#CFE6FE] text-teal-950'
-                          }`}
-                        >
-                          {prefix} {rec.fullName || '(ยังไม่ระบุชื่อ)'}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 tabular-nums">
-                          <span>{rec.age !== '' ? `${rec.age} ปี` : '-'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{rec.phone || 'ไม่มีเบอร์'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>สมาชิก {rec.householdMemberCount} คน</span>
-                          {rec.hasChildren && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>บุตร {rec.children.length} คน</span>
-                            </>
-                          )}
-                        </div>
-                        <div className="mt-1 text-[11px] text-slate-600">
-                          {TARGET_GROUP_SHORT_LABELS[rec.targetGroup]}
-                          {rec.learnerCharacteristic ? ` · ${rec.learnerCharacteristic}` : ''}
-                        </div>
-                        {(() => {
-                          const partner = getPairedPartner(rec, activeRecords);
-                          if (!partner) return null;
-                          return (
-                            <div className="mt-1 text-[11px] font-semibold text-teal-800">
-                              เชื่อมโยงครัวเรือนกับ {formatLearnerFullName(partner)}
-                              {rec.householdLinkRelation ? ` (${rec.householdLinkRelation})` : ''}
-                            </div>
-                          );
-                        })()}
-
-                        {specialBadges.length > 0 && (
-                          <div className="mt-1.5 flex flex-wrap gap-1">
-                            {specialBadges.map((b) => (
-                              <span
-                                key={b.key}
-                                className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${SPECIAL_TAG_TONE_CLASSES[b.tone]}`}
-                              >
-                                {b.label}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                      <td className="px-2.5 py-1.5 text-center font-mono text-xs font-semibold text-slate-600 tabular-nums whitespace-nowrap">
+                        {rowIdx + 1}
                       </td>
 
-                      <td className="px-3 py-3 text-xs text-slate-700">
-                        <div className="font-medium text-slate-900">
-                          {rec.operationalUnit}
-                        </div>
-                        <div className="text-slate-500">
-                          {rec.address.moo ? `ม.${rec.address.moo}` : ''}{' '}
-                          {rec.address.subDistrict ? `ต.${rec.address.subDistrict}` : ''}
-                        </div>
-                      </td>
-
-                      <td className="px-3 py-3 text-xs">
-                        <div className="font-semibold text-slate-900">
+                      <td className="px-3 py-1.5 whitespace-nowrap" title={learnerTooltip}>
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <span
-                            className={`inline-block rounded border px-2 py-0.5 text-[11px] font-bold ${
-                              rec.readinessLevel === 'ไม่พร้อม'
-                                ? 'border-rose-200 bg-[#FFEFF2] text-rose-900'
-                                : rec.readinessLevel === 'พร้อม'
-                                  ? 'border-amber-200 bg-[#FFF3D6] text-amber-900'
-                                  : 'border-emerald-200 bg-[#E3F9EE] text-emerald-900'
+                            className={`inline-block rounded border border-l-4 px-2 py-0.5 text-xs font-bold whitespace-nowrap ${
+                              rec.targetGroup === 'eef_scholarship_household'
+                                ? 'border-indigo-300 border-l-indigo-600 bg-gradient-to-r from-[#DFD8FE] to-[#CFE6FE] text-indigo-950'
+                                : 'border-teal-300 border-l-teal-600 bg-gradient-to-r from-[#C6EFE4] to-[#CFE6FE] text-teal-950'
                             }`}
                           >
-                            กลุ่ม{rec.readinessLevel}
+                            {prefix} {rec.fullName || '(ยังไม่ระบุชื่อ)'}
                           </span>
-                        </div>
-                        <div className="mt-1 max-w-56 text-[11px] text-slate-600">
-                          {rec.vulnerabilities.length > 0 ? (
-                            rec.vulnerabilities.join(' / ')
-                          ) : (
-                            <span className="font-semibold text-amber-800">
-                              ยังไม่ระบุความเปราะบาง
+                          {partner && (
+                            <span
+                              title={`เชื่อมโยงครัวเรือนกับ ${formatLearnerFullName(partner)}`}
+                              className="inline-flex shrink-0 items-center rounded border border-indigo-300 bg-[#E4DAFE] p-0.5 text-indigo-950"
+                            >
+                              <Link2 className="h-3 w-3" />
                             </span>
                           )}
                         </div>
                       </td>
 
-                      <td className="px-3 py-3 text-right font-mono text-xs tabular-nums">
-                        <div className="text-slate-900">
-                          รับ {rec.householdMonthlyIncome.toLocaleString()} บ./ด.
-                        </div>
-                        <div
-                          className={
-                            rec.householdMonthlyExpense > rec.householdMonthlyIncome
-                              ? 'font-semibold text-rose-700'
-                              : 'text-slate-500'
-                          }
-                        >
-                          จ่าย {rec.householdMonthlyExpense.toLocaleString()} บ./ด.
-                        </div>
-                        <div className={rec.householdDebt > 0 ? 'font-semibold text-rose-700' : 'text-slate-500'}>
-                          หนี้ {rec.householdDebt.toLocaleString()} บ.
-                        </div>
+                      <td className="px-2.5 py-1.5 text-xs text-slate-800 whitespace-nowrap tabular-nums">
+                        {rec.age !== '' ? `${rec.age} ปี` : '-'} · {rec.phone || '-'}
                       </td>
 
-                      <td className="px-3 py-3 text-xs">
-                        {isIncomplete ? (
-                          <div className="space-y-1">
-                            <div className="flex items-start gap-1.5 text-amber-900">
-                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                              <div>
-                                <span className="font-bold">
-                                  ยังไม่สมบูรณ์
-                                  {recAnomalies.length > 0
-                                    ? ` (${recAnomalies.length} จุดตรวจ)`
-                                    : ''}
-                                </span>
-                                {missingItems.length > 0 && (
-                                  <p className="text-[11px] font-medium text-amber-900">
-                                    ขาด: {missingItems.slice(0, 3).join(' · ')}
-                                    {missingItems.length > 3
-                                      ? ` (+${missingItems.length - 3})`
-                                      : ''}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
+                      <td
+                        className="px-2.5 py-1.5 text-xs font-semibold text-slate-900 whitespace-nowrap"
+                        title={`${rec.operationalUnit}${rec.address.moo ? ` ม.${rec.address.moo}` : ''}${rec.address.subDistrict ? ` ต.${rec.address.subDistrict}` : ''}`}
+                      >
+                        {rec.operationalUnit}
+                        {rec.address.moo ? ` ม.${rec.address.moo}` : ''}
+                      </td>
+
+                      <td className="px-2.5 py-1.5 whitespace-nowrap">
+                        <span
+                          className={`inline-block rounded border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${
+                            rec.readinessLevel === 'ไม่พร้อม'
+                              ? 'border-rose-300 bg-[#FAD4DF] text-rose-950'
+                              : rec.readinessLevel === 'พร้อม'
+                                ? 'border-amber-300 bg-[#FCE1A6] text-amber-950'
+                                : 'border-emerald-300 bg-[#C7EEDB] text-emerald-950'
+                          }`}
+                        >
+                          กลุ่ม{rec.readinessLevel}
+                        </span>
+                      </td>
+
+                      <td
+                        className="max-w-[230px] px-2.5 py-1.5 text-xs whitespace-nowrap"
+                        title={vulnLineText || 'ยังไม่ระบุความเปราะบาง'}
+                      >
+                        {vulnLineText ? (
+                          <div className="truncate font-medium text-slate-800">
+                            {vulnLineText}
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1.5 font-semibold text-emerald-800">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                            ข้อมูลสมบูรณ์ครบถ้วน (7/7 ด้าน)
-                          </div>
-                        )}
-
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-600 tabular-nums">
-                          <span>One Plan {info?.onePlanFilledCount ?? 0}/7</span>
-                          <span aria-hidden="true">·</span>
-                          <span
-                            className={
-                              info?.hasCareerPlan
-                                ? 'font-medium text-teal-800'
-                                : 'font-semibold text-violet-800'
-                            }
-                          >
-                            {info?.hasCareerPlan ? 'มีแผนอาชีพแล้ว' : 'ยังไม่มีแผนอาชีพ'}
+                          <span className="font-semibold text-amber-900">
+                            ยังไม่ระบุความเปราะบาง
                           </span>
-                        </div>
+                        )}
+                      </td>
 
-                        <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
+                      <td className="px-2.5 py-1.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                        <span className="font-medium text-slate-900">
+                          {rec.householdMonthlyIncome.toLocaleString()}
+                        </span>
+                        <span className="text-slate-400"> / </span>
+                        <span
+                          className={
+                            rec.householdMonthlyExpense > rec.householdMonthlyIncome
+                              ? 'font-bold text-rose-700'
+                              : 'text-slate-700'
+                          }
+                        >
+                          {rec.householdMonthlyExpense.toLocaleString()}
+                        </span>
+                        <span className="text-slate-400"> / </span>
+                        <span
+                          className={
+                            rec.householdDebt > 0
+                              ? 'font-bold text-rose-700'
+                              : 'text-slate-600'
+                          }
+                        >
+                          {rec.householdDebt.toLocaleString()}
+                        </span>
+                      </td>
+
+                      <td className="px-2.5 py-1.5 text-xs whitespace-nowrap" title={statusTooltip}>
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           {rec.syncStatus === 'synced' ? (
-                            <>
-                              <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                              ซิงค์ Google Sheet แล้ว
-                            </>
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                           ) : rec.syncStatus === 'pending' ? (
-                            <>
-                              <RefreshCw className="h-3 w-3 text-amber-600" />
-                              รอซิงค์ข้อมูล
-                            </>
+                            <RefreshCw className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                           ) : (
-                            <>
-                              <CloudOff className="h-3 w-3 text-slate-400" />
-                              บันทึกในเครื่อง
-                            </>
+                            <CloudOff className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          )}
+
+                          {isIncomplete ? (
+                            <span className="inline-flex items-center gap-1 font-bold text-amber-950 whitespace-nowrap">
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                              <span className="max-w-[145px] truncate">
+                                {missingItems.length > 0
+                                  ? `ขาด: ${missingItems.join(', ')}`
+                                  : `ไม่สมบูรณ์ (${recAnomalies.length})`}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="font-bold text-emerald-800 whitespace-nowrap">
+                              สมบูรณ์ (7/7)
+                            </span>
                           )}
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => onViewOnePlan(rec)}
                             title="ดูรายงาน One Plan 7 ด้าน"
-                            className="rounded-lg border border-emerald-200 bg-[#EBF9F2] p-1.5 text-emerald-900 hover:bg-[#D7F3E5] cursor-pointer"
+                            className="rounded border border-emerald-300 bg-[#DDF6E9] p-1 text-emerald-950 hover:bg-[#C6EDD9] cursor-pointer"
                           >
-                            <FileText className="h-4 w-4" />
+                            <FileText className="h-3.5 w-3.5" />
                           </button>
                           {onViewCareerPlan && (
                             <button
                               type="button"
                               onClick={() => onViewCareerPlan(rec)}
                               title="จัดทำแผนพัฒนาอาชีพ / ธุรกิจ"
-                              className="rounded-lg border border-violet-200 bg-[#F3EDFF] p-1.5 text-violet-900 hover:bg-[#E7DBFF] cursor-pointer"
+                              className="rounded border border-violet-300 bg-[#EAE1FE] p-1 text-violet-950 hover:bg-[#D9CAFD] cursor-pointer"
                             >
-                              <Briefcase className="h-4 w-4" />
+                              <Briefcase className="h-3.5 w-3.5" />
                             </button>
                           )}
                           {onOpenLinkModal && (
@@ -640,26 +612,26 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
                               type="button"
                               onClick={() => onOpenLinkModal(rec.id)}
                               title="เชื่อมโยงครัวเรือน"
-                              className="rounded-lg border border-sky-200 bg-[#EAF4FF] p-1.5 text-sky-900 hover:bg-[#D6E9FF] cursor-pointer"
+                              className="rounded border border-sky-300 bg-[#D9ECFE] p-1 text-sky-950 hover:bg-[#C2DFFD] cursor-pointer"
                             >
-                              <Link2 className="h-4 w-4" />
+                              <Link2 className="h-3.5 w-3.5" />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => onEdit(rec)}
                             title="แก้ไขข้อมูล"
-                            className="rounded-lg border border-teal-200 bg-[#E6FAF5] p-1.5 text-teal-900 hover:bg-[#CEF3EA] cursor-pointer"
+                            className="rounded border border-teal-300 bg-[#D3F5EC] p-1 text-teal-950 hover:bg-[#BCECE0] cursor-pointer"
                           >
-                            <Edit3 className="h-4 w-4" />
+                            <Edit3 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onDelete(rec)}
                             title="ลบข้อมูล"
-                            className="rounded-lg border border-rose-200 bg-[#FFEFF2] p-1.5 text-rose-800 hover:bg-[#FFDDE4] cursor-pointer"
+                            className="rounded border border-rose-300 bg-[#FADDE4] p-1 text-rose-900 hover:bg-[#F7C6D2] cursor-pointer"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
