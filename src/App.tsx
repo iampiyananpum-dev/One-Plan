@@ -892,7 +892,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#C8E4DF] via-[#D8D3EE] to-[#C6DCF5] text-slate-950">
+    <div className="min-h-screen bg-gradient-to-br from-[#C8E4DF] via-[#D8D3EE] to-[#C6DCF5] print:bg-none print:bg-white text-slate-950">
       {/* Primary Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
       <header className="border-b-2 border-teal-300 bg-[#F2FAF8]/95 backdrop-blur-xs no-print">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">

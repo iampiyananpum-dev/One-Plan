@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Layers,
@@ -36,7 +35,6 @@ interface CareerPlanEditorProps {
 export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
   value,
   onChange,
-  compact = false,
 }) => {
   const plan = useMemo(() => normalizeCareerPlan(value), [value]);
   const [activePart, setActivePart] = useState<PartFilter>('all');
@@ -352,69 +350,6 @@ export const CareerPlanEditor: React.FC<CareerPlanEditorProps> = ({
           </button>
         </div>
       </div>
-
-      {/* Selected Summary Strip (Compact overview when items chosen) */}
-      {!compact && totalSelected > 0 && (
-        <div className="rounded-xl border border-teal-300 bg-[#D2F2E8] p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#0D5C63]">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>สรุปหัวข้อที่เลือกไว้แล้ว ({totalSelected} รายการ)</span>
-          </div>
-          <div className="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
-            <div>
-              <p className="font-bold text-slate-800">
-                ส่วนที่ 1 อาชีพที่ต้องการ ({plan.desiredOccupations.length})
-              </p>
-              {plan.desiredOccupations.length === 0 ? (
-                <p className="mt-1 text-slate-400">- ยังไม่เลือก -</p>
-              ) : (
-                <ul className="mt-1 space-y-1 text-slate-700">
-                  {plan.desiredOccupations.map((x) => (
-                    <li key={x.id}>
-                      • <span className="font-medium">{x.item}</span>
-                      {x.detail ? ` (${x.detail})` : ''}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div>
-              <p className="font-bold text-slate-800">
-                ส่วนที่ 2 ทุน/ทรัพยากรเดิม ({plan.existingCapitals.length})
-              </p>
-              {plan.existingCapitals.length === 0 ? (
-                <p className="mt-1 text-slate-400">- ยังไม่เลือก -</p>
-              ) : (
-                <ul className="mt-1 space-y-1 text-slate-700">
-                  {plan.existingCapitals.map((x) => (
-                    <li key={x.id}>
-                      • <span className="font-medium">{x.item}</span>
-                      {x.detail ? ` (${x.detail})` : ''}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div>
-              <p className="font-bold text-slate-800">
-                ส่วนที่ 3 สิ่งที่ต้องการพัฒนา ({plan.developmentNeeds.length})
-              </p>
-              {plan.developmentNeeds.length === 0 ? (
-                <p className="mt-1 text-slate-400">- ยังไม่เลือก -</p>
-              ) : (
-                <ul className="mt-1 space-y-1 text-slate-700">
-                  {plan.developmentNeeds.map((x) => (
-                    <li key={x.id}>
-                      • <span className="font-medium">{x.item}</span>
-                      {x.detail ? ` (${x.detail})` : ''}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Part 1 */}
       {(activePart === 'all' || activePart === 'part1') &&

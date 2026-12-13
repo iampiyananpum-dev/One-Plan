@@ -71,8 +71,17 @@
     max-width: none !important;
   }
 
+  html,
+  body,
+  #root,
+  main,
+  .print-container {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+  }
+
   body {
-    background: #FFFFFF !important;
     color: #000000 !important;
     font-size: 11px !important;
     -webkit-print-color-adjust: exact !important;

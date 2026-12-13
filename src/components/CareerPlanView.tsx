@@ -664,8 +664,8 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
         </div>
       ) : mode === 'individual' && selectedRecord ? (
         <div className="space-y-5">
-          {/* Individual Learner Context Card + Save Button */}
-          <div className="rounded-xl border border-violet-300 bg-white p-5 shadow-xs">
+          {/* Individual Learner Context Card + Save Button (Screen-only) */}
+          <div className="rounded-xl border border-violet-300 bg-white p-5 shadow-xs no-print">
             <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-violet-300 bg-gradient-to-r from-[#E7DFFE] via-[#DCEAFE] to-[#D4F3E8] p-4">
               <div>
                 <div className="text-xs font-bold text-violet-950">
@@ -838,59 +838,262 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
             </div>
           </div>
 
-          {/* Print-Only Formal Summary Sheet for Individual Mode */}
-          <div className="hidden print:block space-y-4">
-            <div className="border-b-2 border-slate-800 pb-2">
-              <h2 className="text-lg font-bold">
-                แบบวิเคราะห์และจัดทำแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน
-              </h2>
-              <p className="text-xs text-slate-700">
-                ผู้ร่วมเรียนรู้: {selectedRecord.fullName || '-'} · พื้นที่:{' '}
-                {selectedRecord.operationalUnit} อ.สะเดา จ.สงขลา · โทร:{' '}
-                {selectedRecord.phone || '-'}
-              </p>
-            </div>
+          {/* Print-Only Formal White-Paper Summary Report (Final Box Only, Categorized & Clean) */}
+          {(() => {
+            const rawPrintSummary = (
+              draftPlan.businessGoalSummary.trim() ||
+              generateCareerPlanSummary(draftPlan)
+            ).trim();
 
-            {[
-              {
-                title: 'ส่วนที่ 1. อาชีพสำหรับการพัฒนาและสร้างรายได้',
-                items: draftPlan.desiredOccupations,
-              },
-              {
-                title: 'ส่วนที่ 2. ทุนหรือทรัพยากรที่มีอยู่เดิม',
-                items: draftPlan.existingCapitals,
-              },
-              {
-                title: 'ส่วนที่ 3. ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้',
-                items: draftPlan.developmentNeeds,
-              },
-            ].map((sec) => (
-              <div key={sec.title} className="border border-slate-700 p-3">
-                <h3 className="text-sm font-bold">{sec.title}</h3>
-                {sec.items.length === 0 ? (
-                  <p className="mt-1 text-xs text-slate-500">- ไม่ได้เลือก -</p>
+            const blocks = rawPrintSummary
+              ? rawPrintSummary
+                  .split(/\n{2,}/)
+                  .map((b) => b.trim())
+                  .filter(Boolean)
+              : [];
+
+            let occupationSummary = '';
+            let capitalSummary = '';
+            const developmentCategories: Array<{ category: string; detail: string }> = [];
+            const extraNotes: string[] = [];
+
+            const cleanCategoryLabel = (label: string) =>
+              label.replace(/^\d+\.\s*/, '').trim();
+
+            blocks.forEach((block) => {
+              if (block.startsWith('แนวทางอาชีพที่ต้องการพัฒนา:')) {
+                occupationSummary = block
+                  .slice('แนวทางอาชีพที่ต้องการพัฒนา:'.length)
+                  .trim();
+                return;
+              }
+              if (block.startsWith('ทุนและทรัพยากรที่มีอยู่เดิม:')) {
+                capitalSummary = block
+                  .slice('ทุนและทรัพยากรที่มีอยู่เดิม:'.length)
+                  .trim();
+                return;
+              }
+              if (block.startsWith('แผนการพัฒนาและสิ่งที่ต้องการเรียนรู้/สนับสนุน')) {
+                const lines = block
+                  .split(/\r?\n/)
+                  .map((l) => l.trim())
+                  .filter(Boolean);
+                const firstLine = lines[0] || '';
+                const inlineMatch = firstLine.match(
+                  /^แผนการพัฒนาและสิ่งที่ต้องการเรียนรู้\/สนับสนุน\s*\(([^)]+)\)\s*:\s*(.*)$/
+                );
+                if (inlineMatch && lines.length === 1) {
+                  developmentCategories.push({
+                    category: cleanCategoryLabel(inlineMatch[1]),
+                    detail: inlineMatch[2].replace(/^ได้แก่\s*/, '').trim(),
+                  });
+                } else {
+                  lines.slice(1).forEach((line) => {
+                    const cleanedLine = line.replace(/^[-•]\s*/, '').trim();
+                    const colonIdx = cleanedLine.indexOf(':');
+                    if (colonIdx > 0) {
+                      developmentCategories.push({
+                        category: cleanCategoryLabel(cleanedLine.slice(0, colonIdx)),
+                        detail: cleanedLine.slice(colonIdx + 1).trim(),
+                      });
+                    } else if (cleanedLine) {
+                      developmentCategories.push({
+                        category: 'ประเด็นพัฒนาเพิ่มเติม',
+                        detail: cleanedLine,
+                      });
+                    }
+                  });
+                }
+                return;
+              }
+              extraNotes.push(block);
+            });
+
+            const hasStructuredSections =
+              Boolean(occupationSummary) ||
+              Boolean(capitalSummary) ||
+              developmentCategories.length > 0;
+
+            const learnerTitle = `${
+              selectedRecord.titlePrefix === 'อื่นๆ'
+                ? selectedRecord.customTitlePrefix
+                : selectedRecord.titlePrefix
+            } ${selectedRecord.fullName || '(ยังไม่ระบุชื่อ)'}`.trim();
+
+            const printedDate = new Date().toLocaleDateString('th-TH', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            });
+
+            return (
+              <div className="hidden print:block bg-white text-slate-950 space-y-3.5">
+                {/* Formal Document Header (Pure White) */}
+                <div className="border-b-2 border-slate-800 pb-2.5 bg-white">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <div>
+                      <h2 className="text-[17px] font-bold tracking-tight text-slate-950">
+                        สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน
+                      </h2>
+                      <p className="mt-0.5 text-[11px] text-slate-700">
+                        โครงการส่งเสริมการเรียนรู้และพัฒนาอาชีพ · อำเภอสะเดา จังหวัดสงขลา
+                      </p>
+                    </div>
+                    <p className="text-[11px] font-medium text-slate-700 whitespace-nowrap">
+                      วันที่พิมพ์: {printedDate}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Clean White Learner Metadata Table */}
+                <table className="w-full border-collapse border border-slate-400 bg-white text-[11px]">
+                  <tbody>
+                    <tr className="border-b border-slate-300">
+                      <td className="w-[38%] border-r border-slate-300 px-3 py-1.5">
+                        <span className="font-bold text-slate-900">ผู้ร่วมเรียนรู้:</span>{' '}
+                        <span className="font-semibold text-slate-950">{learnerTitle}</span>
+                      </td>
+                      <td className="w-[34%] border-r border-slate-300 px-3 py-1.5">
+                        <span className="font-bold text-slate-900">พื้นที่:</span>{' '}
+                        {selectedRecord.operationalUnit} อ.สะเดา จ.สงขลา
+                      </td>
+                      <td className="w-[28%] px-3 py-1.5 tabular-nums">
+                        <span className="font-bold text-slate-900">เบอร์โทร:</span>{' '}
+                        {selectedRecord.phone || '-'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="border-r border-slate-300 px-3 py-1.5 tabular-nums">
+                        <span className="font-bold text-slate-900">อายุ / สมาชิก:</span>{' '}
+                        {selectedRecord.age !== '' ? `${selectedRecord.age} ปี` : '-'} ·{' '}
+                        {selectedRecord.householdMemberCount} คน
+                      </td>
+                      <td className="border-r border-slate-300 px-3 py-1.5 tabular-nums">
+                        <span className="font-bold text-slate-900">อาชีพหลัก / รายได้:</span>{' '}
+                        {selectedRecord.hasMainOccupation
+                          ? selectedRecord.mainOccupation ||
+                            selectedRecord.mainOccupationCategory
+                          : 'ไม่มี'}{' '}
+                        ({selectedRecord.learnerMonthlyIncome.toLocaleString()} บ./ด.)
+                      </td>
+                      <td className="px-3 py-1.5">
+                        <span className="font-bold text-slate-900">ความพร้อม:</span> กลุ่ม
+                        {selectedRecord.readinessLevel}
+                        {selectedRecord.mentorName
+                          ? ` · พี่เลี้ยง: ${selectedRecord.mentorName}`
+                          : ''}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                {/* Categorized Summary Body */}
+                {!rawPrintSummary ? (
+                  <div className="border border-slate-400 bg-white p-5 text-center text-xs text-slate-600">
+                    ยังไม่มีข้อความสรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจ
+                  </div>
+                ) : hasStructuredSections ? (
+                  <div className="space-y-3 bg-white">
+                    {/* Row 1: Balanced 2-Column Overview (Goal & Capital) */}
+                    {(occupationSummary || capitalSummary) && (
+                      <div
+                        className={`grid gap-3 ${
+                          occupationSummary && capitalSummary
+                            ? 'grid-cols-2'
+                            : 'grid-cols-1'
+                        }`}
+                      >
+                        {occupationSummary && (
+                          <div className="border border-slate-400 bg-white p-3 print-avoid-break">
+                            <h3 className="border-b border-slate-300 pb-1 text-[12px] font-bold text-slate-950">
+                              แนวทางอาชีพที่ต้องการพัฒนาและสร้างรายได้
+                            </h3>
+                            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-900 whitespace-pre-line">
+                              {occupationSummary}
+                            </p>
+                          </div>
+                        )}
+
+                        {capitalSummary && (
+                          <div className="border border-slate-400 bg-white p-3 print-avoid-break">
+                            <h3 className="border-b border-slate-300 pb-1 text-[12px] font-bold text-slate-950">
+                              ทุนและทรัพยากรที่มีอยู่เดิม
+                            </h3>
+                            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-900 whitespace-pre-line">
+                              {capitalSummary}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Row 2: Categorized Development Needs & Learning Plan */}
+                    {developmentCategories.length > 0 && (
+                      <div className="border border-slate-400 bg-white p-3">
+                        <h3 className="border-b border-slate-300 pb-1.5 text-[12px] font-bold text-slate-950">
+                          แผนการพัฒนาและสิ่งที่ต้องการเรียนรู้ / รับการสนับสนุนเพิ่มเติม
+                        </h3>
+                        <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5">
+                          {developmentCategories.map((entry, idx) => (
+                            <div
+                              key={`${entry.category}-${idx}`}
+                              className="border-b border-slate-200 pb-2 print-avoid-break"
+                            >
+                              <p className="text-[11px] font-bold text-slate-950">
+                                {entry.category}
+                              </p>
+                              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-800">
+                                {entry.detail}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Row 3: Custom Added Details / Extra Notes */}
+                    {extraNotes.length > 0 && (
+                      <div className="border border-slate-400 bg-white p-3 print-avoid-break">
+                        <h3 className="border-b border-slate-300 pb-1 text-[12px] font-bold text-slate-950">
+                          รายละเอียดเพิ่มเติมและแนวทางดำเนินงาน
+                        </h3>
+                        <div className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-slate-900 whitespace-pre-line">
+                          {extraNotes.map((note, idx) => (
+                            <p key={idx}>{note}</p>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ) : (
-                  <ul className="mt-1.5 space-y-1 text-xs">
-                    {sec.items.map((x) => (
-                      <li key={x.id}>
-                        • <strong>{x.item}</strong> ({x.category})
-                        {x.detail ? ` — รายละเอียด: ${x.detail}` : ''}
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="border border-slate-400 bg-white p-4 print-avoid-break">
+                    <h3 className="border-b border-slate-300 pb-1.5 text-[12px] font-bold text-slate-950">
+                      สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน
+                    </h3>
+                    <p className="mt-2 text-[11px] leading-relaxed text-slate-900 whitespace-pre-line">
+                      {rawPrintSummary}
+                    </p>
+                  </div>
                 )}
-              </div>
-            ))}
 
-            {draftPlan.businessGoalSummary && (
-              <div className="border border-slate-700 p-3 text-xs">
-                <p className="font-bold">สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจ:</p>
-                <p className="mt-1 whitespace-pre-line">
-                  {draftPlan.businessGoalSummary}
-                </p>
+                {/* Formal White Signature Footer */}
+                <div className="grid grid-cols-2 gap-8 pt-4 text-[11px] text-slate-800 print-avoid-break">
+                  <div className="text-center">
+                    <p>ลงชื่อ ...............................................................</p>
+                    <p className="mt-1">({learnerTitle})</p>
+                    <p className="text-[10px] text-slate-600">ผู้ร่วมเรียนรู้</p>
+                  </div>
+                  <div className="text-center">
+                    <p>ลงชื่อ ...............................................................</p>
+                    <p className="mt-1">
+                      ({selectedRecord.mentorName || '...................................................'})
+                    </p>
+                    <p className="text-[10px] text-slate-600">พี่เลี้ยง / เจ้าหน้าที่ผู้จัดทำแผน</p>
+                  </div>
+                </div>
               </div>
-            )}
-          </div>
+            );
+          })()}
         </div>
       ) : (
         /* Mode B: Analytics & Household Matrix */
