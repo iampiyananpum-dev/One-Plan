@@ -2,6 +2,8 @@ import {
   ONE_PLAN_ASPECT_META,
   SurveyRecord,
   TARGET_GROUP_LABELS,
+  generateCareerPlanSummary,
+  normalizeCareerPlan,
 } from '../types/survey';
 import { getAccessToken, clearAccessToken } from './googleAuth';
 import { SheetConnectionConfig } from './offlineStorage';
@@ -9,6 +11,7 @@ import { SheetConnectionConfig } from './offlineStorage';
 const SHEET_TAB_SURVEYS = 'ข้อมูลผู้ร่วมเรียนรู้';
 const SHEET_TAB_ONEPLAN = 'OnePlan_7ด้าน';
 const SHEET_TAB_CHILDREN = 'สถานการณ์บุตรรายบุคคล';
+const SHEET_TAB_CAREERPLAN = 'แผนพัฒนาอาชีพ';
 
 export function extractSpreadsheetId(input: string): string {
   const trimmed = input.trim();
@@ -105,6 +108,7 @@ export async function createDatabaseSpreadsheet(
       { properties: { title: SHEET_TAB_SURVEYS, gridProperties: { frozenRowCount: 1 } } },
       { properties: { title: SHEET_TAB_ONEPLAN, gridProperties: { frozenRowCount: 1 } } },
       { properties: { title: SHEET_TAB_CHILDREN, gridProperties: { frozenRowCount: 1 } } },
+      { properties: { title: SHEET_TAB_CAREERPLAN, gridProperties: { frozenRowCount: 1 } } },
     ],
   };
 
@@ -139,10 +143,22 @@ export async function verifyAndEnsureSpreadsheetTabs(
     (s: { properties: { title: string } }) => s.properties.title
   );
 
-  const neededTabs = [SHEET_TAB_SURVEYS, SHEET_TAB_ONEPLAN, SHEET_TAB_CHILDREN];
+  const neededTabs = [
+    SHEET_TAB_SURVEYS,
+    SHEET_TAB_ONEPLAN,
+    SHEET_TAB_CHILDREN,
+    SHEET_TAB_CAREERPLAN,
+  ];
   const requests = neededTabs
     .filter((t) => !existingTitles.includes(t))
-    .map((title) => ({ addSheet: { properties: { title } } }));
+    .map((title) => ({
+      addSheet: {
+        properties: {
+          title,
+          gridProperties: { frozenRowCount: 1 },
+        },
+      },
+    }));
 
   if (requests.length > 0) {
     await sheetsFetch(
@@ -365,6 +381,87 @@ function buildChildrenRows(records: SurveyRecord[]): (string | number)[][] {
   return [header, ...rows];
 }
 
+function formatSheetCareerList(
+  items: ReturnType<typeof normalizeCareerPlan>['desiredOccupations'],
+  groupByCategory = false
+): string {
+  if (items.length === 0) return '-';
+  if (!groupByCategory) {
+    return items
+      .map((x) => {
+        const detail = x.detail.trim();
+        return detail ? `• ${x.item} (${detail})` : `• ${x.item}`;
+      })
+      .join('\n');
+  }
+  const grouped = new Map<string, string[]>();
+  items.forEach((x) => {
+    const cleanCat = x.category.replace(/^\d+\.\s*/, '').trim() || 'อื่นๆ';
+    const detail = x.detail.trim();
+    const label = detail ? `${x.item} (${detail})` : x.item;
+    const arr = grouped.get(cleanCat) || [];
+    arr.push(label);
+    grouped.set(cleanCat, arr);
+  });
+  return Array.from(grouped.entries())
+    .map(([cat, labels]) => `• ${cat}: ${labels.join(', ')}`)
+    .join('\n');
+}
+
+function buildCareerPlanRows(records: SurveyRecord[]): (string | number)[][] {
+  const header = [
+    'รหัสผู้ร่วมเรียนรู้',
+    'อัปเดตล่าสุด',
+    'ชื่อ-สกุล',
+    'อายุ (ปี)',
+    'พื้นที่ดำเนินงาน',
+    'เบอร์โทร',
+    'ระดับความพร้อม',
+    'อาชีพหลักปัจจุบัน',
+    'รายได้ผู้ร่วมเรียนรู้ (บ./ด.)',
+    'พี่เลี้ยง',
+    'สถานะจัดทำแผนอาชีพ',
+    'ส่วนที่ 1: อาชีพสำหรับการพัฒนาและสร้างรายได้',
+    'ส่วนที่ 2: ทุนหรือทรัพยากรที่มีอยู่เดิม',
+    'ส่วนที่ 3: ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้',
+    'สรุปแนวทางแผนอาชีพ / แผนพัฒนาธุรกิจรายบุคคล-รายครัวเรือน',
+  ];
+
+  const rows = records.map((r) => {
+    const prefix = r.titlePrefix === 'อื่นๆ' ? r.customTitlePrefix : r.titlePrefix;
+    const cp = normalizeCareerPlan(r.careerPlan);
+    const hasCareerPlan =
+      cp.desiredOccupations.length > 0 ||
+      cp.existingCapitals.length > 0 ||
+      cp.developmentNeeds.length > 0 ||
+      cp.businessGoalSummary.trim() !== '';
+    const summaryText =
+      cp.businessGoalSummary.trim() || generateCareerPlanSummary(cp) || '-';
+
+    return [
+      r.id,
+      r.updatedAt,
+      `${prefix} ${r.fullName || ''}`.trim(),
+      r.age === '' ? '' : Number(r.age),
+      r.operationalUnit,
+      r.phone,
+      r.readinessLevel,
+      r.hasMainOccupation
+        ? r.mainOccupation || r.mainOccupationCategory
+        : 'ไม่มี',
+      r.learnerMonthlyIncome,
+      r.mentorName,
+      hasCareerPlan ? 'จัดทำแผนแล้ว' : 'ยังไม่จัดทำแผน',
+      formatSheetCareerList(cp.desiredOccupations),
+      formatSheetCareerList(cp.existingCapitals),
+      formatSheetCareerList(cp.developmentNeeds, true),
+      summaryText,
+    ];
+  });
+
+  return [header, ...rows];
+}
+
 async function writeAllTabsBatched(
   spreadsheetId: string,
   records: SurveyRecord[]
@@ -379,6 +476,7 @@ async function writeAllTabsBatched(
           `'${SHEET_TAB_SURVEYS}'!A1:AZ`,
           `'${SHEET_TAB_ONEPLAN}'!A1:AZ`,
           `'${SHEET_TAB_CHILDREN}'!A1:AZ`,
+          `'${SHEET_TAB_CAREERPLAN}'!A1:AZ`,
         ],
       }),
     }
@@ -405,6 +503,11 @@ async function writeAllTabsBatched(
             range: `'${SHEET_TAB_CHILDREN}'!A1`,
             majorDimension: 'ROWS',
             values: buildChildrenRows(records),
+          },
+          {
+            range: `'${SHEET_TAB_CAREERPLAN}'!A1`,
+            majorDimension: 'ROWS',
+            values: buildCareerPlanRows(records),
           },
         ],
       }),

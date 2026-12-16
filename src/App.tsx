@@ -678,7 +678,7 @@ export default function App() {
     setConfirmState({
       open: true,
       title: 'ยืนยันการซิงค์ข้อมูลไปยัง Google Sheets',
-      description: `ระบบจะอัปเดตข้อมูลแบบสำรวจ รายงาน One Plan 7 ด้าน และข้อมูลบุตร ไปยังสเปรดชีต "${sheetConfig.spreadsheetTitle}"`,
+      description: `ระบบจะอัปเดตข้อมูลแบบสำรวจ รายงาน One Plan 7 ด้าน ข้อมูลบุตร และแผนพัฒนาอาชีพ ไปยังสเปรดชีต "${sheetConfig.spreadsheetTitle}"`,
       details: [
         `รายการแบบสำรวจปัจจุบัน: ${activeRecords.length} ครัวเรือน`,
         `รายการที่รออัปเดต/ซิงค์: ${pendingRecords.length} รายการ`,
