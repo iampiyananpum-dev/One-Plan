@@ -8,8 +8,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #D2E3EC;
-    color: #0B1520;
+    background-color: #F4F7F3;
+    color: #0F1F1A;
   }
 
   label {
@@ -44,12 +44,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #8FAEC0;
+  background: #A8C3B2;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #6F93A8;
+  background: #7FA58E;
 }
 
 /* Dedicated A4 Print Stylesheet for Instant PDF Reports */

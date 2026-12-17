@@ -32,6 +32,8 @@ import {
 } from '../types/survey';
 import { SurveyDraft } from '../services/offlineStorage';
 import { CareerPlanEditor } from './CareerPlanEditor';
+import { FormSectionTabId } from './SurveyForm';
+import { PersonSectionSwitcher } from './PersonSectionSwitcher';
 import { exportCareerPlanToWord } from '../utils/wordExport';
 
 type CareerViewMode = 'individual' | 'analytics';
@@ -49,6 +51,9 @@ interface CareerPlanViewProps {
   onManualSaveCareerDraft?: (record: SurveyRecord, careerPlan: CareerPlanData) => string;
   onDiscardCareerDraft?: (recordId: string, onResetConfirmed: () => void) => void;
   onSaveCareerPlan: (recordId: string, careerPlan: CareerPlanData) => Promise<void>;
+  onEditRecord?: (record: SurveyRecord, initialTab?: FormSectionTabId) => void;
+  onOpenOnePlan?: (record: SurveyRecord) => void;
+  onOpenHousehold?: (record: SurveyRecord) => void;
   onExportExcel: (filteredRecords: SurveyRecord[]) => void;
 }
 
@@ -61,6 +66,9 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
   onManualSaveCareerDraft,
   onDiscardCareerDraft,
   onSaveCareerPlan,
+  onEditRecord,
+  onOpenOnePlan,
+  onOpenHousehold,
   onExportExcel,
 }) => {
   const [mode, setMode] = useState<CareerViewMode>(
@@ -76,6 +84,12 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
   const [analyticsDrillFilter, setAnalyticsDrillFilter] = useState<string>(
     drillPreset?.categoryFilter || 'ALL'
   );
+
+  useEffect(() => {
+    if (initialSelectedRecordId !== undefined) {
+      setSelectedRecordId(initialSelectedRecordId);
+    }
+  }, [initialSelectedRecordId]);
 
   useEffect(() => {
     if (!drillPreset) return;
@@ -775,6 +789,26 @@ export const CareerPlanView: React.FC<CareerPlanViewProps> = ({
                   {isSaving ? 'กำลังบันทึก...' : 'บันทึกแผนพัฒนาอาชีพ'}
                 </button>
               </div>
+            </div>
+
+            <div className="mt-4 no-print">
+              <PersonSectionSwitcher
+                record={selectedRecord}
+                currentSection="careerplan"
+                onOpenSurvey={() => {
+                  flushActiveCareerDraft(true);
+                  onEditRecord?.(selectedRecord, 'general');
+                }}
+                onOpenOnePlan={() => {
+                  flushActiveCareerDraft(true);
+                  onOpenOnePlan?.(selectedRecord);
+                }}
+                onOpenCareerPlan={() => {}}
+                onOpenHousehold={() => {
+                  flushActiveCareerDraft(true);
+                  onOpenHousehold?.(selectedRecord);
+                }}
+              />
             </div>
 
             {restoredDraftAt && (

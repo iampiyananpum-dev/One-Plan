@@ -74,7 +74,7 @@ service cloud.firestore {
           'id', 'workspaceId', 'createdAt', 'updatedAt',
           'createdByUid', 'createdByEmail', 'updatedByUid', 'updatedByEmail',
           'deleted', 'syncStatus', 'lastSyncedAt', 'syncError',
-          'operationalUnit', 'targetGroup', 'fullName', 'readinessLevel',
+          'operationalUnit', 'targetGroup', 'fullName', 'photoDataUrl', 'readinessLevel',
           'vulnerabilities', 'profile', 'household', 'onePlan', 'support', 'careerPlan',
           'hasHouseholdLink', 'linkedLearnerId', 'householdLinkRelation'
         ])
@@ -93,6 +93,7 @@ service cloud.firestore {
         && data.operationalUnit in ['ทม.ปาดังเบซาร์', 'ทม.สะเดา', 'อบต.ปริก', 'อบต.สำนักแต้ว']
         && data.targetGroup in ['general_underprivileged', 'eef_scholarship_household']
         && data.fullName is string && data.fullName.size() <= 150
+        && (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 300000 && (data.photoDataUrl == '' || data.photoDataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
         && data.readinessLevel in ['ไม่พร้อม', 'พร้อม', 'ยกระดับ']
         && data.vulnerabilities is list && data.vulnerabilities.size() <= 3 && (data.vulnerabilities.size() == 0 || data.vulnerabilities[0] is string)
         && isValidProfile(data.profile)
@@ -120,10 +121,35 @@ service cloud.firestore {
         && data.diff(old).affectedKeys().hasOnly([
           'updatedAt', 'updatedByUid', 'updatedByEmail', 'deleted',
           'syncStatus', 'lastSyncedAt', 'syncError',
-          'operationalUnit', 'targetGroup', 'fullName', 'readinessLevel',
+          'operationalUnit', 'targetGroup', 'fullName', 'photoDataUrl', 'readinessLevel',
           'vulnerabilities', 'profile', 'household', 'onePlan', 'support', 'careerPlan',
           'hasHouseholdLink', 'linkedLearnerId', 'householdLinkRelation'
         ]);
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 150));
+    }
+
+    function isValidMentorsByUnit(m) {
+      return m is map
+        && m.keys().hasAll(['ทม.ปาดังเบซาร์', 'ทม.สะเดา', 'อบต.ปริก', 'อบต.สำนักแต้ว'])
+        && m.keys().hasOnly(['ทม.ปาดังเบซาร์', 'ทม.สะเดา', 'อบต.ปริก', 'อบต.สำนักแต้ว'])
+        && isValidStringList(m['ทม.ปาดังเบซาร์'], 50)
+        && isValidStringList(m['ทม.สะเดา'], 50)
+        && isValidStringList(m['อบต.ปริก'], 50)
+        && isValidStringList(m['อบต.สำนักแต้ว'], 50);
+    }
+
+    function isValidWorkspaceSettings(data) {
+      return data.keys().hasAll(['workspaceId', 'updatedAt', 'updatedByUid', 'updatedByEmail', 'mentorsByUnit', 'surveyors'])
+        && data.keys().hasOnly(['workspaceId', 'updatedAt', 'updatedByUid', 'updatedByEmail', 'mentorsByUnit', 'surveyors'])
+        && data.workspaceId == 'sadao-oneplan-2569'
+        && data.updatedAt is timestamp
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128
+        && data.updatedByEmail is string && data.updatedByEmail.size() <= 150
+        && isValidMentorsByUnit(data.mentorsByUnit)
+        && isValidStringList(data.surveyors, 30);
     }
 
     match /surveys/{surveyId} {
@@ -146,6 +172,32 @@ service cloud.firestore {
       allow delete: if isVerifiedSignedIn()
         && isValidId(surveyId)
         && resource.data.workspaceId == 'sadao-oneplan-2569';
+    }
+
+    match /workspace_settings/{workspaceId} {
+      allow get: if isVerifiedSignedIn()
+        && isValidId(workspaceId)
+        && workspaceId == 'sadao-oneplan-2569'
+        && (resource == null || resource.data.workspaceId == 'sadao-oneplan-2569');
+      allow list: if isVerifiedSignedIn() && resource.data.workspaceId == 'sadao-oneplan-2569';
+      allow create: if isVerifiedSignedIn()
+        && isValidId(workspaceId)
+        && workspaceId == 'sadao-oneplan-2569'
+        && isValidWorkspaceSettings(request.resource.data)
+        && request.resource.data.workspaceId == workspaceId
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isVerifiedSignedIn()
+        && isValidId(workspaceId)
+        && workspaceId == 'sadao-oneplan-2569'
+        && isValidWorkspaceSettings(request.resource.data)
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'updatedAt', 'updatedByUid', 'updatedByEmail', 'mentorsByUnit', 'surveyors'
+        ]);
+      allow delete: if false;
     }
   }
 }

@@ -143,6 +143,11 @@
           "maxLength": 50
         },
         "fullName": { "type": "string", "maxLength": 150 },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 300000,
+          "description": "Compressed JPEG Data URL of the learner photo"
+        },
         "readinessLevel": {
           "type": "string",
           "enum": ["ไม่พร้อม", "พร้อม", "ยกระดับ"],
@@ -165,12 +170,42 @@
         "fullName", "readinessLevel", "vulnerabilities",
         "profile", "household", "onePlan", "support"
       ]
+    },
+    "MentorsByUnit": {
+      "title": "MentorsByUnit",
+      "description": "Saved mentor name lists partitioned by operational unit",
+      "type": "object",
+      "properties": {
+        "ทม.ปาดังเบซาร์": { "type": "array" },
+        "ทม.สะเดา": { "type": "array" },
+        "อบต.ปริก": { "type": "array" },
+        "อบต.สำนักแต้ว": { "type": "array" }
+      },
+      "required": ["ทม.ปาดังเบซาร์", "ทม.สะเดา", "อบต.ปริก", "อบต.สำนักแต้ว"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Shared staff directory (area-based mentors and cross-area surveyors) for the workspace",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["sadao-oneplan-2569"], "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 150 },
+        "mentorsByUnit": { "type": "object", "$ref": "#/entities/MentorsByUnit" },
+        "surveyors": { "type": "array" }
+      },
+      "required": ["workspaceId", "updatedAt", "updatedByUid", "updatedByEmail", "mentorsByUnit", "surveyors"]
     }
   },
   "firestore": {
     "/surveys/{surveyId}": {
       "schema": { "$ref": "#/entities/SurveyRecord" },
       "description": "Shared collaborative household survey and One Plan records synchronized across all devices"
+    },
+    "/workspace_settings/{workspaceId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Shared saved lists of mentors (by operational unit) and surveyors across all devices"
     }
   }
 }

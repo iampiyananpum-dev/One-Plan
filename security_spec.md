@@ -22,3 +22,7 @@
 10. **Vulnerability Array Limit Bypass**: `create` or `update` with 4+ entries in `vulnerabilities` (max 3).
 11. **Oversized String / Resource Exhaustion**: `vulnerabilityNarrative` exceeding `2000` characters or `fullName` exceeding `150` characters.
 12. **Unscoped List Query**: `list(/surveys)` without `where('workspaceId', '==', 'sadao-oneplan-2569')` or unauthenticated `list(/surveys)`.
+
+## 3. Shared Workspace Staff Directory (`/workspace_settings/{workspaceId}`)
+- Only `workspaceId == 'sadao-oneplan-2569'` is readable or writable by verified signed-in users (`isVerifiedSignedIn()`).
+- Enforces strict keys (`workspaceId`, `updatedAt`, `updatedByUid`, `updatedByEmail`, `mentorsByUnit`, `surveyors`), server timestamp `updatedAt == request.time`, `updatedByUid == request.auth.uid`, exact 4 operational unit keys in `mentorsByUnit` (max 50 entries each), and max 30 entries in `surveyors`. Deletes are denied.

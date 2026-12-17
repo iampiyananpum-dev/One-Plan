@@ -25,13 +25,17 @@ import {
   formatLearnerFullName,
 } from '../utils/householdGrouping';
 import { exportHouseholdsToWord } from '../utils/wordExport';
+import { FormSectionTabId } from './SurveyForm';
+import { PersonSectionSwitcher } from './PersonSectionSwitcher';
 
 type HouseholdTypeFilter = 'ALL' | 'LINKED_PAIR' | 'SINGLE';
 
 interface HouseholdReportViewProps {
   records: SurveyRecord[];
   drillPreset?: HouseholdReportPreset | null;
-  onEditRecord: (record: SurveyRecord) => void;
+  onEditRecord: (record: SurveyRecord, initialTab?: FormSectionTabId) => void;
+  onOpenOnePlan?: (record: SurveyRecord) => void;
+  onOpenCareerPlan?: (record: SurveyRecord) => void;
   onOpenLinkModal: (learnerId?: string) => void;
   onExportExcel: (households: HouseholdUnit[]) => void;
 }
@@ -40,6 +44,8 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
   records,
   drillPreset = null,
   onEditRecord,
+  onOpenOnePlan,
+  onOpenCareerPlan,
   onOpenLinkModal,
   onExportExcel,
 }) => {
@@ -49,7 +55,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
   const [typeFilter, setTypeFilter] = useState<HouseholdTypeFilter>(
     drillPreset?.typeFilter || 'ALL'
   );
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(drillPreset?.searchText || '');
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [printBlockedNotice, setPrintBlockedNotice] = useState(false);
   const printTimerRef = useRef<number | null>(null);
@@ -58,6 +64,7 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
     if (!drillPreset) return;
     setUnitFilter(drillPreset.unitFilter ?? 'ทั้งหมด');
     setTypeFilter(drillPreset.typeFilter ?? 'ALL');
+    setSearchText(drillPreset.searchText ?? '');
   }, [drillPreset?.nonce]);
 
   useEffect(() => {
@@ -322,6 +329,18 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
         </p>
       </div>
 
+      {/* Single-household 4-section quick switcher */}
+      {filteredHouseholds.length === 1 && (
+        <PersonSectionSwitcher
+          record={filteredHouseholds[0].memberA}
+          currentSection="household"
+          onOpenSurvey={() => onEditRecord(filteredHouseholds[0].memberA, 'general')}
+          onOpenOnePlan={() => onOpenOnePlan?.(filteredHouseholds[0].memberA)}
+          onOpenCareerPlan={() => onOpenCareerPlan?.(filteredHouseholds[0].memberA)}
+          onOpenHousehold={() => {}}
+        />
+      )}
+
       {/* Pastel KPI Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-indigo-300 bg-[#DAE1FE] p-4 shadow-xs print:bg-white print:border-slate-300">
@@ -516,12 +535,39 @@ export const HouseholdReportView: React.FC<HouseholdReportViewProps> = ({
                               </div>
                               <button
                                 type="button"
-                                onClick={() => onEditRecord(person)}
+                                onClick={() => onEditRecord(person, 'general')}
                                 title="แก้ไขข้อมูลผู้ร่วมเรียนรู้รายนี้"
                                 className="shrink-0 rounded border border-teal-200 bg-[#E8FAF5] p-1 text-teal-900 hover:bg-[#D2F2E9] no-print cursor-pointer"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                               </button>
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1 no-print">
+                              <button
+                                type="button"
+                                onClick={() => onEditRecord(person, 'general')}
+                                className="rounded border border-blue-200 bg-[#EFF5FF] px-2 py-0.5 text-[11px] font-semibold text-blue-900 hover:bg-blue-100 cursor-pointer"
+                              >
+                                ข้อมูลผู้ร่วมเรียนรู้
+                              </button>
+                              {onOpenOnePlan && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenOnePlan(person)}
+                                  className="rounded border border-sky-200 bg-[#E0F2FE] px-2 py-0.5 text-[11px] font-semibold text-sky-900 hover:bg-sky-200/70 cursor-pointer"
+                                >
+                                  One plan
+                                </button>
+                              )}
+                              {onOpenCareerPlan && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenCareerPlan(person)}
+                                  className="rounded border border-violet-200 bg-[#F3EAFF] px-2 py-0.5 text-[11px] font-semibold text-violet-900 hover:bg-violet-200/70 cursor-pointer"
+                                >
+                                  แผนพัฒนาอาชีพ
+                                </button>
+                              )}
                             </div>
                           </div>
                         ))}

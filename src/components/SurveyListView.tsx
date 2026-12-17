@@ -482,6 +482,13 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
 
                       <td className="px-3 py-1.5 whitespace-nowrap" title={learnerTooltip}>
                         <div className="flex items-center gap-1.5 whitespace-nowrap">
+                          {rec.photoDataUrl && (
+                            <img
+                              src={rec.photoDataUrl}
+                              alt={rec.fullName || 'ภาพผู้ร่วมเรียนรู้'}
+                              className="h-6 w-6 shrink-0 rounded-md border border-slate-200 object-cover"
+                            />
+                          )}
                           <span
                             className={`inline-block rounded border border-l-4 px-2 py-0.5 text-xs font-bold whitespace-nowrap ${
                               rec.targetGroup === 'eef_scholarship_household'

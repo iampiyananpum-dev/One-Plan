@@ -8,11 +8,15 @@ import {
   SurveyRecord,
 } from '../types/survey';
 import { exportOnePlanToWord } from '../utils/wordExport';
+import { FormSectionTabId } from './SurveyForm';
+import { PersonSectionSwitcher } from './PersonSectionSwitcher';
 
 interface OnePlanReportViewProps {
   records: SurveyRecord[];
   initialSelectedRecordId?: string;
-  onEditRecord: (record: SurveyRecord) => void;
+  onEditRecord: (record: SurveyRecord, initialTab?: FormSectionTabId) => void;
+  onOpenCareerPlan?: (record: SurveyRecord) => void;
+  onOpenHousehold?: (record: SurveyRecord) => void;
   onExportExcel: (filteredRecords: SurveyRecord[]) => void;
 }
 
@@ -20,6 +24,8 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
   records,
   initialSelectedRecordId = 'ALL',
   onEditRecord,
+  onOpenCareerPlan,
+  onOpenHousehold,
   onExportExcel,
 }) => {
   const [unitFilter, setUnitFilter] = useState<OperationalUnit | 'ทั้งหมด'>('ทั้งหมด');
@@ -28,6 +34,10 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [printBlockedNotice, setPrintBlockedNotice] = useState(false);
   const printTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setSelectedRecordId(initialSelectedRecordId);
+  }, [initialSelectedRecordId]);
 
   useEffect(() => {
     return () => {
@@ -283,13 +293,24 @@ export const OnePlanReportView: React.FC<OnePlanReportViewProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => onEditRecord(record)}
+                      onClick={() => onEditRecord(record, 'general')}
                       className="inline-flex items-center gap-1 rounded-md border border-teal-400 bg-[#C7EFE4] px-2.5 py-1 text-xs font-bold text-teal-950 hover:bg-[#B3E5D7] no-print cursor-pointer"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       แก้ไขเคสนี้
                     </button>
                   </div>
+                </div>
+
+                <div className="border-b border-slate-200 bg-slate-50/70 p-3 no-print">
+                  <PersonSectionSwitcher
+                    record={record}
+                    currentSection="oneplan"
+                    onOpenSurvey={() => onEditRecord(record, 'general')}
+                    onOpenOnePlan={() => onEditRecord(record, 'oneplan')}
+                    onOpenCareerPlan={() => onOpenCareerPlan?.(record)}
+                    onOpenHousehold={() => onOpenHousehold?.(record)}
+                  />
                 </div>
 
                 <div className="overflow-x-auto print:overflow-visible">

@@ -253,6 +253,8 @@ function buildSurveyRows(records: SurveyRecord[]): (string | number)[][] {
       ? `มี (${(r.dependentTypes || []).join(', ')})`
       : 'ไม่มี';
 
+    const { photoDataUrl: _omitPhoto, ...sheetSafeRecord } = r;
+
     return [
       r.id,
       r.updatedAt,
@@ -293,7 +295,7 @@ function buildSurveyRows(records: SurveyRecord[]): (string | number)[][] {
       r.mentorName,
       r.partnerAgency,
       r.surveyedBy,
-      JSON.stringify({ ...r, syncStatus: 'synced' }),
+      JSON.stringify({ ...sheetSafeRecord, syncStatus: 'synced' }),
     ];
   });
 
@@ -576,6 +578,7 @@ export async function syncSurveysWithGoogleSheet(
       const winner = localTime >= remoteTime ? localRec : remoteRec;
       mergedMap.set(localRec.id, {
         ...winner,
+        photoDataUrl: winner.photoDataUrl || localRec.photoDataUrl || '',
         syncStatus: 'synced',
         lastSyncedAt: nowIso,
         syncError: undefined,

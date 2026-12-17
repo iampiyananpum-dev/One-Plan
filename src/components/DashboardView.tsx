@@ -1,18 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowUpRight,
   BarChart3,
   Briefcase,
   Building2,
+  CheckCircle2,
   CheckSquare,
   Download,
   FilePlus2,
+  HeartHandshake,
   Home,
+  Leaf,
   MapPin,
   Printer,
+  ShieldCheck,
   Sparkles,
   Table2,
+  Target,
+  TrendingUp,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -26,13 +31,13 @@ import {
   READINESS_LEVELS,
   SurveyListPreset,
   SurveyRecord,
-  TARGET_GROUP_LABELS,
   TARGET_GROUP_SHORT_LABELS,
   VULNERABILITY_OPTIONS,
 } from '../types/survey';
 import { SurveyAnomaly, getRecordCompletenessAndTags } from '../utils/anomalies';
 import { buildCareerDemandSummary } from '../utils/careerDemandSummary';
 import { buildHouseholdUnits } from '../utils/householdGrouping';
+import { SadaoMapDiorama, UnitMapStat } from './SadaoMapDiorama';
 
 type DashboardDisplayMode = 'chart' | 'table';
 
@@ -52,44 +57,57 @@ interface DashboardViewProps {
 }
 
 const CHART_COLORS = [
-  '#2A9D8F', // Pastel Seafoam Teal
-  '#5B9BD5', // Pastel Sky Blue
-  '#52B788', // Pastel Sage Mint
-  '#E9A84C', // Pastel Apricot
-  '#9580CE', // Pastel Lavender
-  '#E67B93', // Pastel Rose Coral
-  '#7082D6', // Pastel Periwinkle
-  '#45B5C6', // Pastel Aqua
-  '#ED8D63', // Pastel Peach
+  '#2D7F5E',
+  '#4EA885',
+  '#639CD9',
+  '#E0A44B',
+  '#9A86D0',
+  '#DF7A90',
+  '#56B3BA',
+  '#E68F65',
+  '#7FB573',
 ];
 
-const VULN_BAR_COLORS = [
-  'bg-rose-400',
-  'bg-amber-400',
-  'bg-sky-400',
-  'bg-violet-400',
-  'bg-emerald-400',
-  'bg-indigo-400',
-  'bg-orange-400',
-  'bg-teal-400',
+const PARTNER_BADGE_STYLES = [
+  'bg-[#DCEEFB] text-[#225E8A]',
+  'bg-[#F9F0CF] text-[#806318]',
+  'bg-[#F8DFE3] text-[#8D3244]',
+  'bg-[#D9EFE2] text-[#1D6344]',
+  'bg-[#E4E0FA] text-[#4C3E8D]',
+  'bg-[#DDF3F0] text-[#1D6660]',
 ];
+
+function shortenVulnLabel(label: string): string {
+  const map: Record<string, string> = {
+    'รายได้น้อย/ยากจน': 'รายได้น้อย',
+    'ไม่มีที่ดินทำกิน': 'ไม่มีที่ดิน',
+    'มีหนี้สินล้นพ้น': 'หนี้สิน',
+    'ผู้พิการ/เจ็บป่วยเรื้อรัง': 'พิการ/ป่วย',
+    'ไม่มีอาชีพหลัก': 'ไร้หลักอาชีพ',
+    'ขาดโอกาสการศึกษา': 'ขาดการศึกษา',
+    'ผู้สูงอายุอยู่ลำพัง': 'สูงอายุลำพัง',
+    'แรงงานนอกระบบไม่มีหลักประกัน': 'ไร้ประกันสังคม',
+    'ไม่มีที่อยู่อาศัยมั่นคง': 'ที่อยู่ไม่มั่นคง',
+    'เยาวชนนอกระบบการศึกษา': 'เยาวชนนอกระบบ',
+  };
+  if (map[label]) return map[label];
+  return label.length > 13 ? `${label.slice(0, 12)}…` : label;
+}
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   records,
-  anomalies,
   selectedUnit,
   onSelectUnit,
   onCreateNew,
   onExportExcel,
   onPrintPDF,
   onOpenOnePlan,
-  onOpenAnomalies,
   onDrillToList,
   onDrillToHouseholds,
   onDrillToCareerPlan,
 }) => {
   const [displayMode, setDisplayMode] = useState<DashboardDisplayMode>('chart');
-  const [showAllVulns, setShowAllVulns] = useState(false);
+  const [bannerImgError, setBannerImgError] = useState(false);
 
   const allActive = useMemo(
     () => records.filter((r) => !r.deleted),
@@ -144,18 +162,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }).length;
     const maxAgeGroup = Math.max(youthCount, adultCount, seniorCount, 1);
 
-    const unitCounts = OPERATIONAL_UNITS.map((unit, idx) => {
-      const count = allActive.filter((r) => r.operationalUnit === unit).length;
+    const unitMapStats: UnitMapStat[] = OPERATIONAL_UNITS.map((unit) => {
+      const unitRecs = allActive.filter((r) => r.operationalUnit === unit);
+      const count = unitRecs.length;
       const pct =
         allActive.length > 0 ? Math.round((count / allActive.length) * 100) : 0;
       return {
         unit,
         count,
         pct,
-        color: CHART_COLORS[idx % CHART_COLORS.length],
+        generalCount: unitRecs.filter(
+          (r) => r.targetGroup === 'general_underprivileged'
+        ).length,
+        eefCount: unitRecs.filter(
+          (r) => r.targetGroup === 'eef_scholarship_household'
+        ).length,
+        readyCount: unitRecs.filter((r) => r.readinessLevel === 'พร้อม').length,
+        upgradeCount: unitRecs.filter((r) => r.readinessLevel === 'ยกระดับ').length,
+        notReadyCount: unitRecs.filter((r) => r.readinessLevel === 'ไม่พร้อม').length,
       };
     });
-    const maxUnitCount = Math.max(...unitCounts.map((u) => u.count), 1);
 
     const vulnCounts = VULNERABILITY_OPTIONS.map((label) => ({
       label,
@@ -187,10 +213,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
 
     const mentorMap = new Map<string, number>();
+    const surveyorSet = new Set<string>();
+    const teamMemberSet = new Set<string>();
     const partnerMap = new Map<string, number>();
+    let mentoredCaseCount = 0;
+
     activeRecords.forEach((r) => {
       const m = r.mentorName.trim();
-      if (m) mentorMap.set(m, (mentorMap.get(m) || 0) + 1);
+      if (m) {
+        mentorMap.set(m, (mentorMap.get(m) || 0) + 1);
+        teamMemberSet.add(m);
+        mentoredCaseCount += 1;
+      }
+      const s = r.surveyedBy.trim();
+      if (s) {
+        surveyorSet.add(s);
+        teamMemberSet.add(s);
+      }
+
       const householdPartners = new Set<string>();
       r.partnerAgency
         .split(',')
@@ -214,6 +254,78 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const mentors = Array.from(mentorMap.entries()).sort((a, b) => b[1] - a[1]);
     const partners = Array.from(partnerMap.entries()).sort((a, b) => b[1] - a[1]);
 
+    // 5-segment Target / Learner Characteristic Donut
+    let informalWorkerCount = 0;
+    let outSchoolYouthCount = 0;
+    let eefLearnerCount = 0;
+    let seniorDisabilityCount = 0;
+    let otherCharCount = 0;
+
+    activeRecords.forEach((r) => {
+      const ch = r.learnerCharacteristic || '';
+      if (r.targetGroup === 'eef_scholarship_household') {
+        eefLearnerCount += 1;
+      } else if (
+        ch.includes('เยาวชนนอกระบบ') ||
+        (r.age !== '' && Number(r.age) >= 15 && Number(r.age) <= 24)
+      ) {
+        outSchoolYouthCount += 1;
+      } else if (ch.includes('ผู้สูงอายุ') || ch.includes('ผู้พิการ')) {
+        seniorDisabilityCount += 1;
+      } else if (ch.includes('แรงงานนอกระบบ')) {
+        informalWorkerCount += 1;
+      } else {
+        otherCharCount += 1;
+      }
+    });
+
+    const targetDonutSlices = [
+      {
+        key: 'informal',
+        label: 'แรงงานนอกระบบ',
+        count: informalWorkerCount,
+        color: '#3B8666',
+        preset: { unitFilter: selectedUnit, searchText: 'แรงงานนอกระบบ' },
+      },
+      {
+        key: 'youth',
+        label: 'เยาวชน 15-24 ปี',
+        count: outSchoolYouthCount,
+        color: '#E3B65B',
+        preset: { unitFilter: selectedUnit, ageGroupFilter: '15-24' as const },
+      },
+      {
+        key: 'eef',
+        label: 'ทุนเสมอภาค กสศ.',
+        count: eefLearnerCount,
+        color: '#E99F6D',
+        preset: {
+          unitFilter: selectedUnit,
+          groupFilter: 'eef_scholarship_household' as const,
+        },
+      },
+      {
+        key: 'senior_disability',
+        label: 'ผู้สูงอายุ/พิการ',
+        count: seniorDisabilityCount,
+        color: '#78B2DF',
+        preset: {
+          unitFilter: selectedUnit,
+          specialFilter: 'DISABILITY_OR_DEPENDENT' as const,
+        },
+      },
+      {
+        key: 'other',
+        label: 'กลุ่มอื่นๆ/ทั่วไป',
+        count: otherCharCount,
+        color: '#B5A4DF',
+        preset: {
+          unitFilter: selectedUnit,
+          groupFilter: 'general_underprivileged' as const,
+        },
+      },
+    ];
+
     return {
       total,
       generalCount,
@@ -227,8 +339,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       adultCount,
       seniorCount,
       maxAgeGroup,
-      unitCounts,
-      maxUnitCount,
+      unitMapStats,
       vulnCounts,
       sortedVulns,
       maxVuln,
@@ -238,49 +349,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       maxCareerNeed,
       readinessCounts,
       mentors,
+      surveyorCount: surveyorSet.size,
+      teamTotalCount: teamMemberSet.size,
+      mentoredCaseCount,
       partners,
       maxMentor: Math.max(...mentors.map((x) => x[1]), 1),
       maxPartner: Math.max(...partners.map((x) => x[1]), 1),
+      targetDonutSlices,
     };
-  }, [activeRecords, allActive]);
+  }, [activeRecords, allActive, selectedUnit]);
 
   const careerDemand = useMemo(
     () => buildCareerDemandSummary(activeRecords, allActive),
     [activeRecords, allActive]
   );
 
-  const highlightStats = useMemo(() => {
-    let incompleteCount = 0;
-    let incompleteOnePlanCount = 0;
-    let noCareerPlanCount = 0;
-    let disabilityOrDependentCount = 0;
-    let outOfSchoolYouthCount = 0;
-    let childOutOrRiskCount = 0;
-    let financialDeficitCount = 0;
-
+  const incompleteOnePlanCount = useMemo(() => {
+    let count = 0;
     activeRecords.forEach((rec) => {
       const info = getRecordCompletenessAndTags(rec, allActive);
-      if (info.isIncomplete) incompleteCount += 1;
-      if (info.onePlanFilledCount < 7) incompleteOnePlanCount += 1;
-      if (!info.hasCareerPlan) noCareerPlanCount += 1;
-      if (info.isDisabilityOrDependent) disabilityOrDependentCount += 1;
-      if (info.isOutOfSchoolYouth) outOfSchoolYouthCount += 1;
-      if (info.hasChildOutOrRisk) childOutOrRiskCount += 1;
-      if (info.isFinancialDeficit) financialDeficitCount += 1;
+      if (info.onePlanFilledCount < 7) count += 1;
     });
-
-    return {
-      incompleteCount,
-      incompleteOnePlanCount,
-      noCareerPlanCount,
-      disabilityOrDependentCount,
-      outOfSchoolYouthCount,
-      childOutOrRiskCount,
-      financialDeficitCount,
-    };
+    return count;
   }, [activeRecords, allActive]);
 
-  // SVG Donut math for Gender
+  // SVG Donut math
   const donutRadius = 38;
   const donutCirc = 2 * Math.PI * donutRadius;
   const maleArc =
@@ -290,7 +383,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const otherGenderArc =
     stats.total > 0 ? (stats.otherGenderCount / stats.total) * donutCirc : 0;
 
-  // SVG Donut math for Readiness
   const readyCount =
     stats.readinessCounts.find((r) => r.level === 'พร้อม')?.count || 0;
   const upgradeCount =
@@ -308,45 +400,76 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const readyPlusUpgradePct =
     stats.total > 0 ? Math.round((readyPlusUpgrade / stats.total) * 100) : 0;
 
-  // Career summary bar scaling
-  const maxOccGroupCount = Math.max(
-    ...careerDemand.occupationGroups.map((g) =>
-      Math.max(g.personCount, g.householdCount)
-    ),
-    1
-  );
-  const maxNeedGroupCount = Math.max(
-    ...careerDemand.developmentNeedGroups.map((g) =>
-      Math.max(g.personCount, g.householdCount)
-    ),
-    1
-  );
+  const onePlanCompleteCount = Math.max(0, stats.total - incompleteOnePlanCount);
+  const onePlanCompletePct =
+    stats.total > 0 ? Math.round((onePlanCompleteCount / stats.total) * 100) : 0;
 
-  const activeVulnList = showAllVulns
-    ? stats.sortedVulns
-    : stats.sortedVulns.filter((v) => v.count > 0).length > 0
-      ? stats.sortedVulns.filter((v) => v.count > 0)
-      : stats.sortedVulns.slice(0, 8);
+  const targetDonutSegments = useMemo(() => {
+    let offset = 0;
+    return stats.targetDonutSlices.map((slice) => {
+      const arc = stats.total > 0 ? (slice.count / stats.total) * donutCirc : 0;
+      const pct = stats.total > 0 ? Math.round((slice.count / stats.total) * 100) : 0;
+      const seg = { ...slice, arc, offset, pct };
+      offset += arc;
+      return seg;
+    });
+  }, [stats.targetDonutSlices, stats.total, donutCirc]);
+
+  // Smooth Wave Chart geometry for top 6 vulnerabilities
+  const waveVulns = useMemo(() => stats.sortedVulns.slice(0, 6), [stats.sortedVulns]);
+  const waveGeometry = useMemo(() => {
+    const w = 440;
+    const h = 92;
+    const padX = 32;
+    const baseLine = 74;
+    const topPad = 18;
+    const stepX =
+      waveVulns.length > 1 ? (w - padX * 2) / (waveVulns.length - 1) : 0;
+
+    const points = waveVulns.map((v, i) => {
+      const x = padX + i * stepX;
+      const ratio = stats.maxVuln > 0 ? v.count / stats.maxVuln : 0;
+      const y = baseLine - ratio * (baseLine - topPad);
+      return { x, y, ...v };
+    });
+
+    if (points.length === 0) {
+      return { w, h, baseLine, points: [], linePath: '', areaPath: '' };
+    }
+
+    let linePath = `M ${points[0].x} ${points[0].y}`;
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[i];
+      const p1 = points[i + 1];
+      const cpX = (p0.x + p1.x) / 2;
+      linePath += ` C ${cpX} ${p0.y}, ${cpX} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+
+    const last = points[points.length - 1];
+    const first = points[0];
+    const areaPath = `${linePath} L ${last.x} ${baseLine} L ${first.x} ${baseLine} Z`;
+
+    return { w, h, baseLine, points, linePath, areaPath };
+  }, [waveVulns, stats.maxVuln]);
 
   if (allActive.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-teal-50 text-[#0D5C63]">
+      <div className="rounded-2xl border border-[#D4E2D6] bg-white p-10 text-center shadow-xs">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#E4F2E8] text-[#1B6B4F]">
           <Users className="h-7 w-7" />
         </div>
-        <h2 className="mt-4 text-xl font-semibold text-slate-900">
+        <h2 className="mt-4 text-xl font-bold text-slate-900">
           ยังไม่มีข้อมูลแบบสำรวจในระบบ
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
           เริ่มต้นบันทึกข้อมูลผู้ร่วมเรียนรู้และสถานการณ์ครัวเรือน 7 ด้าน (One Plan)
-          สำหรับพื้นที่อำเภอสะเดา จังหวัดสงขลา หรือเชื่อมต่อ Google Sheets
-          เพื่อดึงข้อมูลที่มีอยู่แล้ว
+          สำหรับหน่วยจัดการเรียนรู้ มูลนิธิชุมชนสงขลา (อำเภอสะเดา จังหวัดสงขลา)
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             onClick={onCreateNew}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0D5C63] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#094349] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1B6B4F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14533C] cursor-pointer"
           >
             <FilePlus2 className="h-4 w-4" />
             บันทึกแบบสำรวจรายแรก
@@ -357,140 +480,147 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }
 
   return (
-    <div className="space-y-6 print-container">
-      {/* Header Banner & Interactive Display Controls */}
-      <div className="rounded-xl border border-teal-300 bg-gradient-to-r from-[#CBECE2] via-[#E1D8FB] to-[#CCE3FC] p-5 space-y-4 shadow-xs">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-800">
-              <span>กองทุนเพื่อความเสมอภาคทางการศึกษา (กสศ.)</span>
-              <span aria-hidden="true">·</span>
-              <span>อำเภอสะเดา จังหวัดสงขลา</span>
-              <span aria-hidden="true">·</span>
-              <span>คลิกข้อมูลหรือชาร์จเพื่อเปิดดูแหล่งข้อมูลหลักได้ทันที</span>
+    <div className="space-y-2.5 print-container">
+      {/* 1. Hero Header Banner Using Provided Community Workshop Artwork + Integrated Controls */}
+      <section className="overflow-hidden rounded-xl border border-[#22684D] bg-gradient-to-r from-[#165E44] via-[#1C674B] to-[#286A45] text-white shadow-xs">
+        {!bannerImgError ? (
+          <div className="relative w-full" style={{ aspectRatio: '861 / 129' }}>
+            <img
+              src="/assets/aistudio/_CA0BE366-4D3E-4F5C-8AFB-EC83E6D7DA4B__248758d0.png"
+              alt="แดชบอร์ดสรุปผลการดำเนินงานโครงการ การพัฒนาศักยภาพและสร้างโอกาสการเรียนรู้ในชุมชน กสศ. หน่วยจัดการเรียนรู้ มูลนิธิชุมชนสงขลา"
+              referrerPolicy="no-referrer"
+              onError={() => setBannerImgError(true)}
+              className="block h-full w-full object-fill select-none"
+            />
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <div>
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-100">
+                <Leaf className="h-3.5 w-3.5 text-emerald-200 shrink-0" />
+                <span>กองทุนเพื่อความเสมอภาคทางการศึกษา (กสศ.) · หน่วยจัดการเรียนรู้ มูลนิธิชุมชนสงขลา</span>
+              </div>
+              <h1 className="mt-0.5 text-lg font-bold text-white">
+                แดชบอร์ดสรุปผลการดำเนินงานโครงการ — การพัฒนาศักยภาพและสร้างโอกาสการเรียนรู้ในชุมชน
+              </h1>
             </div>
-            <h1 className="mt-1 text-xl font-bold text-slate-950 sm:text-2xl">
-              Dashboard ภาพรวมผู้ร่วมเรียนรู้และแผนพัฒนาอาชีพ
-            </h1>
+          </div>
+        )}
+
+        {/* Single-Row Area Filter & Action Controls Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-[#14533C] px-3.5 py-1.5 no-print">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-100">
+              <MapPin className="h-3 w-3 text-emerald-200" />
+              พื้นที่:
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectUnit('ทั้งหมด')}
+              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                selectedUnit === 'ทั้งหมด'
+                  ? 'bg-white text-[#15573E]'
+                  : 'bg-white/12 text-white hover:bg-white/22'
+              }`}
+            >
+              ทั้งหมด ({allActive.length})
+            </button>
+            {OPERATIONAL_UNITS.map((unit) => {
+              const count = allActive.filter((r) => r.operationalUnit === unit).length;
+              const active = selectedUnit === unit;
+              return (
+                <button
+                  key={unit}
+                  type="button"
+                  onClick={() => onSelectUnit(active ? 'ทั้งหมด' : unit)}
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                    active
+                      ? 'bg-white text-[#15573E]'
+                      : 'bg-white/12 text-white hover:bg-white/22'
+                  }`}
+                >
+                  {unit} ({count})
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 no-print">
-            {/* Display Mode Toggle: Chart vs Table */}
-            <div className="inline-flex rounded-lg border border-teal-300 bg-white p-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex rounded-lg bg-black/25 p-0.5">
               <button
                 type="button"
                 onClick={() => setDisplayMode('chart')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   displayMode === 'chart'
-                    ? 'bg-teal-600 text-white'
-                    : 'text-slate-700 hover:bg-teal-50 hover:text-teal-900'
+                    ? 'bg-white text-[#15573E]'
+                    : 'text-emerald-50 hover:bg-white/10'
                 }`}
               >
-                <BarChart3 className="h-3.5 w-3.5" />
-                มุมมองชาร์จ
+                <BarChart3 className="h-3 w-3" />
+                มุมมองชาร์จ (หน้าเดียว)
               </button>
               <button
                 type="button"
                 onClick={() => setDisplayMode('table')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   displayMode === 'table'
-                    ? 'bg-violet-600 text-white'
-                    : 'text-slate-700 hover:bg-violet-50 hover:text-violet-900'
+                    ? 'bg-white text-[#15573E]'
+                    : 'text-emerald-50 hover:bg-white/10'
                 }`}
               >
-                <Table2 className="h-3.5 w-3.5" />
-                มุมมองตาราง
+                <Table2 className="h-3 w-3" />
+                มุมมองตารางละเอียด
               </button>
             </div>
 
             <button
               type="button"
               onClick={onOpenOnePlan}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-[#DFD7FE] px-3.5 py-2 text-xs sm:text-sm font-semibold text-indigo-950 hover:bg-[#CFC4FD] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/25 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <CheckSquare className="h-4 w-4 text-indigo-800" />
-              รายงาน One Plan
+              <CheckSquare className="h-3 w-3" />
+              One Plan
             </button>
 
             <button
               type="button"
               onClick={onExportExcel}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-[#C6EED8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-950 hover:bg-[#B2E6CA] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/25 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="h-4 w-4 text-emerald-800" />
-              ส่งออก Excel
+              <Download className="h-3 w-3" />
+              Excel
             </button>
 
             <button
               type="button"
               onClick={onPrintPDF}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-teal-800 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md bg-[#EAF6EE] px-2.5 py-0.5 text-[11px] font-bold text-[#14533B] hover:bg-white whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Printer className="h-4 w-4" />
-              พิมพ์ PDF
+              <Printer className="h-3 w-3" />
+              PDF
             </button>
           </div>
         </div>
+      </section>
 
-        {/* Interactive Area Filter Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-teal-300/70 pt-3 no-print">
-          <span className="mr-1 text-xs font-bold text-slate-900">
-            กรองภาพรวมพื้นที่:
-          </span>
-          <button
-            type="button"
-            onClick={() => onSelectUnit('ทั้งหมด')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              selectedUnit === 'ทั้งหมด'
-                ? 'bg-teal-700 text-white'
-                : 'border border-teal-300 bg-white text-slate-800 hover:bg-teal-50'
-            }`}
-          >
-            ทุกพื้นที่ ({allActive.length})
-          </button>
-          {OPERATIONAL_UNITS.map((unit) => {
-            const count = allActive.filter((r) => r.operationalUnit === unit).length;
-            const active = selectedUnit === unit;
-            return (
-              <button
-                key={unit}
-                type="button"
-                onClick={() => onSelectUnit(active ? 'ทั้งหมด' : unit)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
-                  active
-                    ? 'bg-sky-700 text-white'
-                    : 'border border-sky-300 bg-white text-slate-800 hover:bg-sky-50'
-                }`}
-              >
-                {unit} ({count})
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Top 4 Pastel Clickable KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 2. Top KPI Data Row (Always at the TOP) */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <button
           type="button"
           onClick={() => onDrillToList({ unitFilter: selectedUnit })}
-          className="group relative overflow-hidden rounded-xl border border-teal-300 bg-[#C8EFE4] p-4 text-left shadow-xs transition-colors hover:border-teal-500 hover:bg-[#B8E7DA] cursor-pointer"
+          className="group flex items-center justify-between rounded-xl border border-[#CFE4D3] bg-[#ECF6EE] px-3 py-2 text-left transition-colors hover:border-[#8BC499] cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-teal-950">
-              ผู้ร่วมเรียนรู้ทั้งหมด
-            </span>
-            <ArrowUpRight className="h-4 w-4 text-teal-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#19533B]">ผู้ร่วมเรียนรู้ทั้งหมด</p>
+            <p className="font-mono text-xl font-extrabold text-[#102A20] tabular-nums leading-tight">
+              {stats.total}{' '}
+              <span className="text-xs font-semibold text-slate-700">คน</span>
+            </p>
+            <p className="truncate text-[10px] font-medium text-slate-600 tabular-nums">
+              ทั่วไป {stats.generalCount} · กสศ. {stats.eefCount}
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-3xl font-bold text-teal-950 tabular-nums">
-              {stats.total}
-            </span>
-            <span className="text-sm font-semibold text-teal-900">คน</span>
-          </div>
-          <p className="mt-1.5 text-xs font-medium text-teal-950/85 tabular-nums">
-            ด้อยโอกาส {stats.generalCount} · ทุนเสมอภาค กสศ. {stats.eefCount}
-          </p>
+          <Users className="h-5 w-5 shrink-0 text-[#1B6B4F]" />
         </button>
 
         <button
@@ -498,24 +628,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() =>
             onDrillToHouseholds({ unitFilter: selectedUnit, typeFilter: 'ALL' })
           }
-          className="group relative overflow-hidden rounded-xl border border-sky-300 bg-[#CCE5FD] p-4 text-left shadow-xs transition-colors hover:border-sky-500 hover:bg-[#BCDDFB] cursor-pointer"
+          className="group flex items-center justify-between rounded-xl border border-[#DCE7DD] bg-white px-3 py-2 text-left transition-colors hover:border-[#8BC499] cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-sky-950">
-              จำนวนครัวเรือนในระบบ
-            </span>
-            <ArrowUpRight className="h-4 w-4 text-sky-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-slate-700">ครัวเรือน / สมาชิก</p>
+            <p className="font-mono text-xl font-extrabold text-slate-900 tabular-nums leading-tight">
+              {householdStats.totalHouseholds}{' '}
+              <span className="text-xs font-semibold text-slate-600">หลัง</span>
+            </p>
+            <p className="truncate text-[10px] font-medium text-slate-600 tabular-nums">
+              สมาชิก {householdStats.totalFamilyMembers} · คู่ {householdStats.linkedPairs}
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-3xl font-bold text-sky-950 tabular-nums">
-              {householdStats.totalHouseholds}
-            </span>
-            <span className="text-sm font-semibold text-sky-900">ครัวเรือน</span>
+          <Home className="h-5 w-5 shrink-0 text-[#2E7D5B]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onDrillToList({ unitFilter: selectedUnit })}
+          className="group flex items-center justify-between rounded-xl border border-[#D7DEF0] bg-[#EFF2FB] px-3 py-2 text-left transition-colors hover:border-[#9FB1E0] cursor-pointer"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#37358A]">คณะทำงานในพื้นที่</p>
+            <p className="font-mono text-xl font-extrabold text-[#1A1E42] tabular-nums leading-tight">
+              {stats.teamTotalCount}{' '}
+              <span className="text-xs font-semibold text-slate-700">คน</span>
+            </p>
+            <p className="truncate text-[10px] font-medium text-slate-600 tabular-nums">
+              พี่เลี้ยง {stats.mentors.length} · สำรวจ {stats.surveyorCount}
+            </p>
           </div>
-          <p className="mt-1.5 text-xs font-medium text-sky-950/85 tabular-nums">
-            เชื่อมโยงคู่ {householdStats.linkedPairs} คู่ · สมาชิกรวม{' '}
-            {householdStats.totalFamilyMembers} คน
-          </p>
+          <UserCheck className="h-5 w-5 shrink-0 text-[#4745A3]" />
         </button>
 
         <button
@@ -526,25 +669,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               readinessFilter: readyCount >= upgradeCount ? 'พร้อม' : 'ยกระดับ',
             })
           }
-          className="group relative overflow-hidden rounded-xl border border-emerald-300 bg-[#CCEFD5] p-4 text-left shadow-xs transition-colors hover:border-emerald-500 hover:bg-[#BCE7C7] cursor-pointer"
+          className="group flex items-center justify-between rounded-xl border border-[#DCE7DD] bg-white px-3 py-2 text-left transition-colors hover:border-[#8BC499] cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-950">
-              พร้อมพัฒนาและยกระดับอาชีพ
-            </span>
-            <ArrowUpRight className="h-4 w-4 text-emerald-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-slate-700">พร้อม / ยกระดับ</p>
+            <p className="font-mono text-xl font-extrabold text-[#185A40] tabular-nums leading-tight">
+              {readyPlusUpgrade}{' '}
+              <span className="text-xs font-semibold text-[#185A40]">
+                ({readyPlusUpgradePct}%)
+              </span>
+            </p>
+            <p className="truncate text-[10px] font-medium text-slate-600 tabular-nums">
+              พร้อม {readyCount} · ยกระดับ {upgradeCount}
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-3xl font-bold text-emerald-950 tabular-nums">
-              {readyPlusUpgrade}
-            </span>
-            <span className="text-sm font-semibold text-emerald-900">
-              คน ({readyPlusUpgradePct}%)
-            </span>
+          <TrendingUp className="h-5 w-5 shrink-0 text-[#2E7D5B]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenOnePlan}
+          className="group flex items-center justify-between rounded-xl border border-[#DCE7DD] bg-white px-3 py-2 text-left transition-colors hover:border-[#8BC499] cursor-pointer"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-slate-700">One Plan 7 ด้าน</p>
+            <p className="font-mono text-xl font-extrabold text-slate-900 tabular-nums leading-tight">
+              {onePlanCompleteCount}{' '}
+              <span className="text-xs font-semibold text-[#185A40]">
+                ({onePlanCompletePct}%)
+              </span>
+            </p>
+            <p className="truncate text-[10px] font-medium text-slate-600 tabular-nums">
+              ยังไม่ครบ 7 ด้าน {incompleteOnePlanCount} คน
+            </p>
           </div>
-          <p className="mt-1.5 text-xs font-medium text-emerald-950/85 tabular-nums">
-            กลุ่มพร้อม {readyCount} · ยกระดับ {upgradeCount} · ไม่พร้อม {notReadyCount}
-          </p>
+          <CheckSquare className="h-5 w-5 shrink-0 text-[#2E7D5B]" />
         </button>
 
         <button
@@ -552,502 +711,371 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() =>
             onDrillToCareerPlan({ mode: 'analytics', unitFilter: selectedUnit })
           }
-          className="group relative overflow-hidden rounded-xl border border-violet-300 bg-[#DFD7FC] p-4 text-left shadow-xs transition-colors hover:border-violet-500 hover:bg-[#D2C7FB] cursor-pointer"
+          className="group flex items-center justify-between rounded-xl border border-[#E5DEC3] bg-[#FAF6E8] px-3 py-2 text-left transition-colors hover:border-[#C9B985] cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-violet-950">
-              จัดทำแผนพัฒนาอาชีพแล้ว
-            </span>
-            <ArrowUpRight className="h-4 w-4 text-violet-800 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#6E5314]">แผนอาชีพ / ภาคี</p>
+            <p className="font-mono text-xl font-extrabold text-[#1B4A38] tabular-nums leading-tight">
+              {careerDemand.careerPlanPersonCount}{' '}
+              <span className="text-xs font-semibold text-slate-700">แผน</span>
+            </p>
+            <p className="truncate text-[10px] font-medium text-slate-600 tabular-nums">
+              {careerDemand.careerPlanHouseholdCount} ครัวเรือน · {stats.partners.length} ภาคี
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-3xl font-bold text-violet-950 tabular-nums">
-              {careerDemand.careerPlanPersonCount}
-            </span>
-            <span className="text-sm font-semibold text-violet-900">
-              คน / {careerDemand.careerPlanHouseholdCount} ครัวเรือน
-            </span>
-          </div>
-          <p className="mt-1.5 text-xs font-medium text-violet-950/85 tabular-nums">
-            เลือกอาชีพเป้าหมาย {careerDemand.totalOccupationSelections} รายการ
-          </p>
+          <Briefcase className="h-5 w-5 shrink-0 text-[#8B6A21]" />
         </button>
       </div>
 
-      {/* Main Analytics Row 1: Learners (Pastel Rose), Areas (Pastel Sky), Readiness (Pastel Buttercream) */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-stretch">
-        {/* ผู้ร่วมเรียนรู้และกลุ่มเป้าหมาย */}
-        <section className="flex flex-col justify-between rounded-xl border border-rose-300 bg-[#FADCE5] p-5 shadow-xs xl:col-span-5">
-          <div>
-            <div className="flex items-center justify-between border-b border-rose-300/70 pb-3">
-              <h2 className="flex items-center gap-2 text-base font-bold text-rose-950">
-                <Users className="h-4 w-4 text-rose-700" />
-                ผู้ร่วมเรียนรู้และกลุ่มเป้าหมาย
-              </h2>
-              <button
-                type="button"
-                onClick={() => onDrillToList({ unitFilter: selectedUnit })}
-                className="inline-flex items-center gap-1 text-xs font-bold text-rose-900 hover:underline whitespace-nowrap cursor-pointer"
-              >
-                ดูรายชื่อทั้งหมด
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {/* Target Group Interactive Split */}
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    groupFilter: 'general_underprivileged',
-                  })
-                }
-                className="group flex items-center justify-between rounded-lg border border-teal-300 bg-[#D0F3E8] px-3.5 py-2.5 text-left transition-colors hover:border-teal-500 hover:bg-[#BFECE0] cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <span className="block truncate text-xs font-bold text-teal-950">
-                    {TARGET_GROUP_SHORT_LABELS.general_underprivileged}
-                  </span>
-                  <span className="text-[11px] font-medium text-teal-800">คลิกเพื่อกรองรายชื่อ</span>
-                </div>
-                <span className="ml-2 font-mono text-lg font-bold text-teal-950 tabular-nums shrink-0">
-                  {stats.generalCount}
+      {displayMode === 'chart' ? (
+        /* =====================================================================
+           MODE A: SINGLE-SCREEN LAPTOP CHART VIEW (Bento Visual Capture Mode)
+           ===================================================================== */
+        <div className="space-y-2.5">
+          {/* Row 1: 3D Map Diorama (5) + Target/Sex/Age Charts (3) + Staircase & Readiness (4) */}
+          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12 items-stretch">
+            {/* 1A: แผนที่จำลอง 4 พื้นที่ดำเนินงาน + ป๊อบอัพตัวเลขกลุ่มผู้ร่วมเรียนรู้ */}
+            <section className="flex flex-col justify-between rounded-xl border border-[#DCE7DD] bg-white p-3 shadow-xs lg:col-span-5">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
+                  <MapPin className="h-4 w-4 text-[#2D7F5E]" />
+                  แผนที่พื้นที่ดำเนินงาน อ.สะเดา (4 หน่วยพื้นที่)
+                </h2>
+                <span className="font-mono text-xs font-bold text-[#185A40] tabular-nums">
+                  รวม {allActive.length} คน
                 </span>
-              </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    groupFilter: 'eef_scholarship_household',
-                  })
-                }
-                className="group flex items-center justify-between rounded-lg border border-indigo-300 bg-[#DBDDFD] px-3.5 py-2.5 text-left transition-colors hover:border-indigo-500 hover:bg-[#CCD0FC] cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <span className="block truncate text-xs font-bold text-indigo-950">
-                    {TARGET_GROUP_SHORT_LABELS.eef_scholarship_household}
-                  </span>
-                  <span className="text-[11px] font-medium text-indigo-800">คลิกเพื่อกรองรายชื่อ</span>
+              <SadaoMapDiorama
+                unitStats={stats.unitMapStats}
+                selectedUnit={selectedUnit}
+                onDrillToUnit={(unit) => onDrillToList({ unitFilter: unit })}
+                compact
+              />
+            </section>
+
+            {/* 1B: ภาพรวมกลุ่มเป้าหมาย (วงกลม) + เพศ & ช่วงอายุ (แท่ง) */}
+            <section className="flex flex-col justify-between rounded-xl border border-[#DCE7DD] bg-white p-3 shadow-xs lg:col-span-3">
+              <div>
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#ECF2EC]">
+                  <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
+                    <Target className="h-4 w-4 text-[#2D7F5E]" />
+                    กลุ่มเป้าหมาย เพศ &amp; อายุ
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => onDrillToList({ unitFilter: selectedUnit })}
+                    className="text-[11px] font-bold text-[#1B6B4F] hover:underline cursor-pointer"
+                  >
+                    ดูรายชื่อ
+                  </button>
                 </div>
-                <span className="ml-2 font-mono text-lg font-bold text-indigo-950 tabular-nums shrink-0">
-                  {stats.eefCount}
-                </span>
-              </button>
-            </div>
 
-            {displayMode === 'chart' ? (
-              <div className="mt-4 grid grid-cols-1 gap-4 border-t border-rose-300/70 pt-4 sm:grid-cols-2">
-                {/* Gender Donut + Clickable Legend */}
-                <div className="rounded-lg border border-rose-200 bg-white/95 p-3">
-                  <p className="text-xs font-bold text-rose-950">
-                    สัดส่วนเพศ (คลิกเพื่อค้นหา)
-                  </p>
-                  <div className="mt-2.5 flex items-center gap-3">
-                    <svg
-                      viewBox="0 0 100 100"
-                      className="h-24 w-24 shrink-0 -rotate-90"
-                    >
+                {/* Target Group 5-Slice Donut */}
+                <div className="mt-2 flex items-center gap-2.5">
+                  <div className="relative shrink-0">
+                    <svg viewBox="0 0 100 100" className="h-24 w-24 -rotate-90">
                       <circle
                         cx="50"
                         cy="50"
                         r={donutRadius}
                         fill="transparent"
-                        stroke="#FDECEF"
-                        strokeWidth="15"
+                        stroke="#ECF3EC"
+                        strokeWidth="16"
                       />
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r={donutRadius}
-                        fill="transparent"
-                        stroke="#60A5FA"
-                        strokeWidth="15"
-                        strokeDasharray={`${maleArc} ${donutCirc}`}
-                      />
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r={donutRadius}
-                        fill="transparent"
-                        stroke="#F472B6"
-                        strokeWidth="15"
-                        strokeDasharray={`${femaleArc} ${donutCirc}`}
-                        strokeDashoffset={-maleArc}
-                      />
-                      {otherGenderArc > 0 && (
-                        <circle
-                          cx="50"
-                          cy="50"
-                          r={donutRadius}
-                          fill="transparent"
-                          stroke="#A78BFA"
-                          strokeWidth="15"
-                          strokeDasharray={`${otherGenderArc} ${donutCirc}`}
-                          strokeDashoffset={-(maleArc + femaleArc)}
-                        />
+                      {targetDonutSegments.map(
+                        (seg) =>
+                          seg.arc > 0 && (
+                            <circle
+                              key={seg.key}
+                              cx="50"
+                              cy="50"
+                              r={donutRadius}
+                              fill="transparent"
+                              stroke={seg.color}
+                              strokeWidth="16"
+                              strokeDasharray={`${seg.arc} ${donutCirc}`}
+                              strokeDashoffset={-seg.offset}
+                            />
+                          )
                       )}
                     </svg>
-                    <div className="flex-1 space-y-1.5 text-xs">
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-mono text-base font-bold text-[#123829] tabular-nums">
+                        {stats.total}
+                      </span>
+                      <span className="text-[9px] font-medium text-slate-500">คน</span>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-1 text-[10.5px]">
+                    {targetDonutSegments.map((seg) => (
                       <button
+                        key={seg.key}
                         type="button"
-                        onClick={() =>
-                          onDrillToList({
-                            unitFilter: selectedUnit,
-                            genderFilter: 'ชาย',
-                          })
-                        }
-                        className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-[#EAF4FF] cursor-pointer"
+                        onClick={() => onDrillToList(seg.preset)}
+                        className="flex w-full items-center justify-between gap-1 rounded px-1 py-0.5 text-left hover:bg-[#F3F8F3] cursor-pointer"
                       >
-                        <span className="flex items-center gap-1.5 font-medium text-slate-800">
-                          <span className="h-2.5 w-2.5 rounded-xs bg-[#60A5FA]" />
-                          ชาย
+                        <span className="flex min-w-0 items-center gap-1.5 font-medium text-slate-700">
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: seg.color }}
+                          />
+                          <span className="truncate">{seg.label}</span>
                         </span>
-                        <span className="font-mono font-bold text-slate-950 tabular-nums">
-                          {stats.maleCount} ({stats.malePct}%)
+                        <span className="shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                          {seg.count}
                         </span>
                       </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Compact Bottom Split: Gender Donut Bar + Age Column Bars */}
+              <div className="mt-2 border-t border-[#ECF2EC] pt-2">
+                <div className="grid grid-cols-2 gap-2">
+                  {/* Gender Split Bar */}
+                  <div className="rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] p-2">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-slate-700">
+                      <span>สัดส่วนเพศ</span>
+                      <span className="font-mono tabular-nums text-slate-600">
+                        ช {stats.malePct}% / ญ {stats.femalePct}%
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex h-3 w-full overflow-hidden rounded-full bg-[#E6EFE7]">
                       <button
                         type="button"
+                        title={`ชาย ${stats.maleCount} คน`}
                         onClick={() =>
-                          onDrillToList({
-                            unitFilter: selectedUnit,
-                            genderFilter: 'หญิง',
-                          })
+                          onDrillToList({ unitFilter: selectedUnit, genderFilter: 'ชาย' })
                         }
-                        className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-[#FFEBF2] cursor-pointer"
-                      >
-                        <span className="flex items-center gap-1.5 font-medium text-slate-800">
-                          <span className="h-2.5 w-2.5 rounded-xs bg-[#F472B6]" />
-                          หญิง
-                        </span>
-                        <span className="font-mono font-bold text-slate-950 tabular-nums">
-                          {stats.femaleCount} ({stats.femalePct}%)
-                        </span>
-                      </button>
-                      {stats.otherGenderCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onDrillToList({
-                              unitFilter: selectedUnit,
-                              genderFilter: 'ไม่ระบุ',
-                            })
-                          }
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-[#F3EEFF] cursor-pointer"
-                        >
-                          <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                            <span className="h-2.5 w-2.5 rounded-xs bg-[#A78BFA]" />
-                            ไม่ระบุ
-                          </span>
-                          <span className="font-mono font-bold text-slate-950 tabular-nums">
-                            {stats.otherGenderCount} คน
-                          </span>
-                        </button>
+                        className="h-full bg-[#639CD9] hover:opacity-90 cursor-pointer"
+                        style={{ width: `${stats.malePct}%` }}
+                      />
+                      <button
+                        type="button"
+                        title={`หญิง ${stats.femaleCount} คน`}
+                        onClick={() =>
+                          onDrillToList({ unitFilter: selectedUnit, genderFilter: 'หญิง' })
+                        }
+                        className="h-full bg-[#E07A98] hover:opacity-90 cursor-pointer"
+                        style={{ width: `${stats.femalePct}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[10px] font-semibold tabular-nums">
+                      <span className="text-[#2D689E]">ชาย {stats.maleCount}</span>
+                      <span className="text-[#B34366]">หญิง {stats.femaleCount}</span>
+                    </div>
+                  </div>
+
+                  {/* Age 3-Column Mini Bar Chart */}
+                  <div className="rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] p-2">
+                    <p className="text-[10px] font-bold text-slate-700">ช่วงอายุ (ปี)</p>
+                    <div className="mt-1 flex h-12 items-end justify-between gap-1.5">
+                      {[
+                        {
+                          key: '15-24' as const,
+                          sub: '15-24',
+                          val: stats.youthCount,
+                          color: 'bg-[#639CD9]',
+                        },
+                        {
+                          key: '25-59' as const,
+                          sub: '25-59',
+                          val: stats.adultCount,
+                          color: 'bg-[#3B8666]',
+                        },
+                        {
+                          key: '60+' as const,
+                          sub: '60+',
+                          val: stats.seniorCount,
+                          color: 'bg-[#9A86D0]',
+                        },
+                      ].map((age) => {
+                        const hPct =
+                          age.val === 0
+                            ? 10
+                            : Math.max(18, Math.round((age.val / stats.maxAgeGroup) * 100));
+                        return (
+                          <button
+                            key={age.key}
+                            type="button"
+                            onClick={() =>
+                              onDrillToList({
+                                unitFilter: selectedUnit,
+                                ageGroupFilter: age.key,
+                              })
+                            }
+                            className="group flex flex-1 flex-col items-center cursor-pointer"
+                          >
+                            <span className="font-mono text-[9.5px] font-bold text-slate-900 tabular-nums leading-none">
+                              {age.val}
+                            </span>
+                            <div className="mt-0.5 flex h-6 w-full items-end">
+                              <div
+                                className={`w-full rounded-t-xs ${age.color} group-hover:opacity-85`}
+                                style={{ height: `${hPct}%` }}
+                              />
+                            </div>
+                            <span className="text-[9px] font-semibold text-slate-600 leading-tight">
+                              {age.sub}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 1C: กล่องพี่เลี้ยง & ภาคีเครือข่าย (แทนบันไดความก้าวหน้า) + ระดับความพร้อม */}
+            <section className="flex flex-col justify-between rounded-xl border border-[#DCE7DD] bg-white p-3 shadow-xs lg:col-span-4">
+              {/* Top: พี่เลี้ยง & ภาคีเครือข่าย */}
+              <div>
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#ECF2EC]">
+                  <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
+                    <HeartHandshake className="h-4 w-4 text-[#2D7F5E]" />
+                    พี่เลี้ยง &amp; ภาคีเครือข่าย
+                  </h2>
+                  <span className="font-mono text-[11px] font-semibold text-[#1B6B4F] tabular-nums">
+                    พี่เลี้ยง {stats.mentors.length} · ภาคี {stats.partners.length}
+                  </span>
+                </div>
+
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {/* พี่เลี้ยงในพื้นที่ */}
+                  <div className="rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] p-2">
+                    <div className="flex items-center justify-between text-[10.5px] font-bold text-[#144F36]">
+                      <span>พี่เลี้ยงผู้ร่วมเรียนรู้</span>
+                      <span className="font-mono tabular-nums">
+                        {stats.mentors.length} คน
+                      </span>
+                    </div>
+                    <div className="mt-1.5 space-y-1.5 max-h-[108px] overflow-y-auto pr-0.5">
+                      {stats.mentors.length === 0 ? (
+                        <p className="py-2 text-center text-[10px] text-slate-500">
+                          ยังไม่ระบุชื่อพี่เลี้ยง
+                        </p>
+                      ) : (
+                        stats.mentors.slice(0, 4).map(([name, c]) => (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() =>
+                              onDrillToList({
+                                unitFilter: selectedUnit,
+                                searchText: name,
+                              })
+                            }
+                            className="block w-full text-left hover:opacity-80 cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-1 text-[10px]">
+                              <span className="truncate font-semibold text-slate-800">
+                                {name}
+                              </span>
+                              <span className="shrink-0 font-mono font-bold text-[#185A40] tabular-nums">
+                                {c} เคส
+                              </span>
+                            </div>
+                            <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E5EFE6]">
+                              <div
+                                className="h-full rounded-full bg-[#3B8666]"
+                                style={{
+                                  width: `${Math.max(
+                                    14,
+                                    Math.round((c / stats.maxMentor) * 100)
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ภาคีเครือข่ายที่เกี่ยวข้อง */}
+                  <div className="rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] p-2">
+                    <div className="flex items-center justify-between text-[10.5px] font-bold text-[#1E4E79]">
+                      <span>ภาคีเครือข่าย</span>
+                      <span className="font-mono tabular-nums">
+                        {stats.partners.length} แห่ง
+                      </span>
+                    </div>
+                    <div className="mt-1.5 space-y-1.5 max-h-[108px] overflow-y-auto pr-0.5">
+                      {stats.partners.length === 0 ? (
+                        <p className="py-2 text-center text-[10px] text-slate-500">
+                          ยังไม่ระบุชื่อภาคี
+                        </p>
+                      ) : (
+                        stats.partners.slice(0, 4).map(([name, c]) => (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() =>
+                              onDrillToList({
+                                unitFilter: selectedUnit,
+                                searchText: name,
+                              })
+                            }
+                            className="block w-full text-left hover:opacity-80 cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-1 text-[10px]">
+                              <span className="truncate font-semibold text-slate-800">
+                                {name}
+                              </span>
+                              <span className="shrink-0 font-mono font-bold text-[#225E8A] tabular-nums">
+                                {c}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E4EDF6]">
+                              <div
+                                className="h-full rounded-full bg-[#639CD9]"
+                                style={{
+                                  width: `${Math.max(
+                                    14,
+                                    Math.round((c / stats.maxPartner) * 100)
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                          </button>
+                        ))
                       )}
                     </div>
                   </div>
                 </div>
+              </div>
 
-                {/* Age Group Colorful Bar Chart */}
-                <div className="rounded-lg border border-rose-200 bg-white/95 p-3">
-                  <p className="text-xs font-bold text-rose-950">
-                    ช่วงอายุ (คลิกเพื่อดูรายชื่อ)
-                  </p>
-                  <div className="mt-2.5 flex h-28 items-end justify-between gap-2.5 rounded-lg bg-[#FCEFF4] px-3 pt-4 pb-2">
-                    {[
-                      {
-                        key: '15-24' as const,
-                        sub: '15-24 ปี',
-                        val: stats.youthCount,
-                        color: 'bg-[#60A5FA] group-hover:bg-[#3B82F6]',
-                      },
-                      {
-                        key: '25-59' as const,
-                        sub: '25-59 ปี',
-                        val: stats.adultCount,
-                        color: 'bg-[#34D399] group-hover:bg-[#10B981]',
-                      },
-                      {
-                        key: '60+' as const,
-                        sub: '60+ ปี',
-                        val: stats.seniorCount,
-                        color: 'bg-[#A78BFA] group-hover:bg-[#8B5CF6]',
-                      },
-                    ].map((item) => {
-                      const pct = Math.max(
-                        12,
-                        Math.round((item.val / stats.maxAgeGroup) * 100)
-                      );
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() =>
-                            onDrillToList({
-                              unitFilter: selectedUnit,
-                              ageGroupFilter: item.key,
-                            })
-                          }
-                          className="group flex flex-1 flex-col items-center cursor-pointer"
-                        >
-                          <span className="font-mono text-xs font-bold text-slate-950 tabular-nums">
-                            {item.val}
-                          </span>
-                          <div className="mt-1 flex h-14 w-full items-end">
-                            <div
-                              className={`w-full rounded-t-md transition-colors ${item.color}`}
-                              style={{ height: `${item.val === 0 ? 6 : pct}%` }}
-                            />
-                          </div>
-                          <span className="mt-1.5 text-[11px] font-semibold text-slate-700 group-hover:text-slate-950">
-                            {item.sub}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+              {/* Bottom: Readiness Donut + 3 Status Boxes */}
+              <div className="mt-2 border-t border-[#ECF2EC] pt-2">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-xs font-bold text-[#133C2C]">
+                    ระดับความพร้อมของผู้ร่วมเรียนรู้
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
+                    รวม {stats.total} คน
+                  </span>
                 </div>
-              </div>
-            ) : (
-              /* Table Mode for Gender & Age */
-              <div className="mt-4 overflow-hidden rounded-lg border border-rose-300 bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7C6D5] text-rose-950">
-                    <tr>
-                      <th className="px-3 py-2 font-bold">ข้อมูลจำแนก</th>
-                      <th className="px-3 py-2 text-right font-bold">จำนวน</th>
-                      <th className="px-3 py-2 text-right font-bold">สัดส่วน</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-rose-100">
-                    {[
-                      {
-                        label: 'เพศชาย',
-                        count: stats.maleCount,
-                        pct: `${stats.malePct}%`,
-                        onClick: () =>
-                          onDrillToList({ unitFilter: selectedUnit, genderFilter: 'ชาย' }),
-                      },
-                      {
-                        label: 'เพศหญิง',
-                        count: stats.femaleCount,
-                        pct: `${stats.femalePct}%`,
-                        onClick: () =>
-                          onDrillToList({ unitFilter: selectedUnit, genderFilter: 'หญิง' }),
-                      },
-                      {
-                        label: 'ช่วงอายุ 15-24 ปี (วัยรุ่น)',
-                        count: stats.youthCount,
-                        pct:
-                          stats.total > 0
-                            ? `${Math.round((stats.youthCount / stats.total) * 100)}%`
-                            : '0%',
-                        onClick: () =>
-                          onDrillToList({
-                            unitFilter: selectedUnit,
-                            ageGroupFilter: '15-24',
-                          }),
-                      },
-                      {
-                        label: 'ช่วงอายุ 25-59 ปี (ผู้ใหญ่)',
-                        count: stats.adultCount,
-                        pct:
-                          stats.total > 0
-                            ? `${Math.round((stats.adultCount / stats.total) * 100)}%`
-                            : '0%',
-                        onClick: () =>
-                          onDrillToList({
-                            unitFilter: selectedUnit,
-                            ageGroupFilter: '25-59',
-                          }),
-                      },
-                      {
-                        label: 'ช่วงอายุ 60 ปีขึ้นไป (ผู้สูงอายุ)',
-                        count: stats.seniorCount,
-                        pct:
-                          stats.total > 0
-                            ? `${Math.round((stats.seniorCount / stats.total) * 100)}%`
-                            : '0%',
-                        onClick: () =>
-                          onDrillToList({
-                            unitFilter: selectedUnit,
-                            ageGroupFilter: '60+',
-                          }),
-                      },
-                    ].map((row) => (
-                      <tr
-                        key={row.label}
-                        onClick={row.onClick}
-                        className="cursor-pointer hover:bg-[#FCEFF4]"
-                      >
-                        <td className="px-3 py-2 font-medium text-slate-800">
-                          {row.label}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono font-bold text-rose-900 tabular-nums">
-                          {row.count} คน
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono text-slate-700 tabular-nums">
-                          {row.pct}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rose-300/70 pt-3 text-xs font-medium text-rose-950/90 tabular-nums">
-            <span>
-              รวม{' '}
-              <button
-                type="button"
-                onClick={() => onDrillToHouseholds({ unitFilter: selectedUnit })}
-                className="font-bold text-rose-950 underline hover:text-rose-800 cursor-pointer"
-              >
-                {householdStats.totalHouseholds} ครัวเรือน
-              </button>
-              <span className="mx-1.5" aria-hidden="true">
-                ·
-              </span>
-              สมาชิกในบ้านรวม{' '}
-              <strong className="text-slate-950">
-                {householdStats.totalFamilyMembers} คน
-              </strong>
-            </span>
-          </div>
-        </section>
-
-        {/* พื้นที่ดำเนินงาน (Pastel Sky Blue) */}
-        <section className="flex flex-col justify-between rounded-xl border border-sky-300 bg-[#D0E7FD] p-5 shadow-xs xl:col-span-3">
-          <div>
-            <div className="flex items-center justify-between border-b border-sky-300/80 pb-3">
-              <h2 className="flex items-center gap-2 text-base font-bold text-sky-950">
-                <MapPin className="h-4 w-4 text-sky-700" />
-                พื้นที่ดำเนินงาน
-              </h2>
-              <span className="text-xs font-semibold text-sky-900">อ.สะเดา จ.สงขลา</span>
-            </div>
-
-            {displayMode === 'chart' ? (
-              <div className="mt-4 space-y-3">
-                {stats.unitCounts.map((item) => {
-                  const widthPct =
-                    item.count === 0
-                      ? 4
-                      : Math.max(12, Math.round((item.count / stats.maxUnitCount) * 100));
-                  const isHighlighted = selectedUnit === item.unit;
-                  return (
-                    <button
-                      key={item.unit}
-                      type="button"
-                      onClick={() => onDrillToList({ unitFilter: item.unit })}
-                      className={`group w-full rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
-                        isHighlighted
-                          ? 'border-sky-600 bg-[#BFE0FE]'
-                          : 'border-sky-200 bg-white/95 hover:border-sky-400 hover:bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-900 group-hover:text-sky-950">
-                          {item.unit}
-                        </span>
-                        <span className="font-mono font-bold text-sky-950 tabular-nums">
-                          {item.count} คน ({item.pct}%)
-                        </span>
-                      </div>
-                      <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-sky-100">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${widthPct}%`,
-                            backgroundColor: item.color,
-                          }}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-4 overflow-hidden rounded-lg border border-sky-300 bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#BEDCFD] text-sky-950">
-                    <tr>
-                      <th className="px-3 py-2 font-bold">พื้นที่</th>
-                      <th className="px-3 py-2 text-right font-bold">จำนวน</th>
-                      <th className="px-3 py-2 text-right font-bold">ร้อยละ</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-sky-100">
-                    {stats.unitCounts.map(({ unit, count, pct }) => (
-                      <tr
-                        key={unit}
-                        onClick={() => onDrillToList({ unitFilter: unit })}
-                        className="cursor-pointer hover:bg-[#EAF4FE] text-slate-800"
-                      >
-                        <td className="px-3 py-2.5 font-semibold text-slate-950">
-                          {unit}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-bold text-sky-900 tabular-nums">
-                          {count} คน
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 tabular-nums">
-                          {pct}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          <p className="mt-4 border-t border-sky-300/80 pt-3 text-xs font-medium text-sky-950/85">
-            คลิกชื่อพื้นที่เพื่อเปิดรายชื่อผู้ร่วมเรียนรู้ในพื้นที่นั้น
-          </p>
-        </section>
-
-        {/* ความพร้อมของผู้ร่วมเรียนรู้ (Pastel Buttercream Amber) */}
-        <section className="flex flex-col justify-between rounded-xl border border-amber-300 bg-[#FCE6BC] p-5 shadow-xs xl:col-span-4">
-          <div>
-            <div className="flex items-center justify-between border-b border-amber-300/80 pb-3">
-              <h2 className="flex items-center gap-2 text-base font-bold text-amber-950">
-                <UserCheck className="h-4 w-4 text-amber-700" />
-                ระดับความพร้อมของผู้ร่วมเรียนรู้
-              </h2>
-              <span className="text-xs font-semibold text-amber-950 tabular-nums">
-                รวม {stats.total} คน
-              </span>
-            </div>
-
-            {displayMode === 'chart' ? (
-              <div className="mt-4 space-y-4">
-                {/* Donut + Proportional Breakdown */}
-                <div className="flex items-center gap-4 rounded-xl border border-amber-200 bg-white/95 p-3.5">
-                  <svg
-                    viewBox="0 0 100 100"
-                    className="h-24 w-24 shrink-0 -rotate-90"
-                  >
+                <div className="flex items-center gap-2.5">
+                  <svg viewBox="0 0 100 100" className="h-16 w-16 shrink-0 -rotate-90">
                     <circle
                       cx="50"
                       cy="50"
                       r={donutRadius}
                       fill="transparent"
-                      stroke="#FEF3C7"
-                      strokeWidth="15"
+                      stroke="#ECF3EC"
+                      strokeWidth="16"
                     />
                     <circle
                       cx="50"
                       cy="50"
                       r={donutRadius}
                       fill="transparent"
-                      stroke="#FB7185"
-                      strokeWidth="15"
+                      stroke="#E07A8E"
+                      strokeWidth="16"
                       strokeDasharray={`${notReadyArc} ${donutCirc}`}
                     />
                     <circle
@@ -1055,8 +1083,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       cy="50"
                       r={donutRadius}
                       fill="transparent"
-                      stroke="#FBBF24"
-                      strokeWidth="15"
+                      stroke="#E3B65B"
+                      strokeWidth="16"
                       strokeDasharray={`${readyArc} ${donutCirc}`}
                       strokeDashoffset={-notReadyArc}
                     />
@@ -1065,21 +1093,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       cy="50"
                       r={donutRadius}
                       fill="transparent"
-                      stroke="#34D399"
-                      strokeWidth="15"
+                      stroke="#3B8666"
+                      strokeWidth="16"
                       strokeDasharray={`${upgradeArc} ${donutCirc}`}
                       strokeDashoffset={-(notReadyArc + readyArc)}
                     />
                   </svg>
 
-                  <div className="flex-1 space-y-2 text-xs">
+                  <div className="grid flex-1 grid-cols-3 gap-1.5">
                     {stats.readinessCounts.map(({ level, count, pct }) => {
-                      const dotColor =
+                      const cls =
                         level === 'ไม่พร้อม'
-                          ? 'bg-[#FB7185]'
+                          ? 'border-[#F0C8D2] bg-[#FDF0F3] text-[#872E44]'
                           : level === 'พร้อม'
-                            ? 'bg-[#FBBF24]'
-                            : 'bg-[#34D399]';
+                            ? 'border-[#EBDCB3] bg-[#FAF4E3] text-[#745615]'
+                            : 'border-[#C7E2CD] bg-[#EDF6EE] text-[#154F36]';
                       return (
                         <button
                           key={level}
@@ -1090,256 +1118,208 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               readinessFilter: level,
                             })
                           }
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 hover:bg-[#FFF5DF] cursor-pointer"
+                          className={`rounded-lg border px-1.5 py-1.5 text-center transition-opacity hover:opacity-90 cursor-pointer ${cls}`}
                         >
-                          <span className="flex items-center gap-2 font-medium text-slate-700">
-                            <span className={`h-2.5 w-2.5 rounded-xs ${dotColor}`} />
-                            กลุ่ม{level}
-                          </span>
-                          <span className="font-mono font-bold text-slate-900 tabular-nums">
-                            {count} ({pct}%)
-                          </span>
+                          <p className="text-[10px] font-bold">กลุ่ม{level}</p>
+                          <p className="font-mono text-base font-extrabold tabular-nums leading-tight">
+                            {count}
+                          </p>
+                          <p className="font-mono text-[9.5px] font-semibold tabular-nums">
+                            {pct}%
+                          </p>
                         </button>
                       );
                     })}
                   </div>
                 </div>
+              </div>
+            </section>
+          </div>
 
-                {/* 3 Clickable Pastel Tiles */}
-                <div className="grid grid-cols-3 gap-2.5">
-                  {stats.readinessCounts.map(({ level, count, pct }) => {
-                    const styleMap: Record<
-                      string,
-                      { border: string; bg: string; text: string; num: string }
-                    > = {
-                      ไม่พร้อม: {
-                        border: 'border-rose-300 hover:border-rose-500',
-                        bg: 'bg-[#FAD4DE]',
-                        text: 'text-rose-950',
-                        num: 'text-rose-950',
-                      },
-                      พร้อม: {
-                        border: 'border-amber-300 hover:border-amber-500',
-                        bg: 'bg-[#FDE09E]',
-                        text: 'text-amber-950',
-                        num: 'text-amber-950',
-                      },
-                      ยกระดับ: {
-                        border: 'border-emerald-300 hover:border-emerald-500',
-                        bg: 'bg-[#C7EEDB]',
-                        text: 'text-emerald-950',
-                        num: 'text-emerald-950',
-                      },
-                    };
-                    const st = styleMap[level];
-                    return (
+          {/* Row 2: Vulnerabilities Wave + Full 16-Item Table (7) & Occupation/Career Demand (5) */}
+          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12 items-stretch">
+            {/* 2A: ชาร์จคลื่นความเปราะบาง + ตารางความเปราะบางครบ 16 ด้านอยู่ด้านล่าง */}
+            <section className="flex flex-col justify-between rounded-xl border border-[#DCE7DD] bg-white p-3 shadow-xs lg:col-span-7">
+              <div>
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#ECF2EC]">
+                  <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
+                    <ShieldCheck className="h-4 w-4 text-[#D26982]" />
+                    ลักษณะความเปราะบางและการด้อยโอกาส (คลื่นความถี่ &amp; ตารางครบ 16 ด้าน)
+                  </h2>
+                  <span className="text-[10.5px] font-medium text-slate-500">
+                    คลิกเพื่อดูรายชื่อ
+                  </span>
+                </div>
+
+                {/* Smooth SVG Wave / Area Chart */}
+                <div className="mt-2 rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] px-2 py-1.5">
+                  <svg
+                    viewBox={`0 0 ${waveGeometry.w} ${waveGeometry.h}`}
+                    className="h-24 w-full"
+                    aria-label="กราฟคลื่นลักษณะความเปราะบาง"
+                  >
+                    <defs>
+                      <linearGradient id="vulnWaveGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#E07A8E" stopOpacity="0.45" />
+                        <stop offset="100%" stopColor="#3B8666" stopOpacity="0.06" />
+                      </linearGradient>
+                    </defs>
+                    <line
+                      x1="12"
+                      y1={waveGeometry.baseLine}
+                      x2={waveGeometry.w - 12}
+                      y2={waveGeometry.baseLine}
+                      stroke="#DCE7DD"
+                      strokeWidth="1"
+                    />
+                    {waveGeometry.areaPath && (
+                      <path d={waveGeometry.areaPath} fill="url(#vulnWaveGrad)" />
+                    )}
+                    {waveGeometry.linePath && (
+                      <path
+                        d={waveGeometry.linePath}
+                        fill="none"
+                        stroke="#C8536D"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+                    )}
+                    {waveGeometry.points.map((pt) => (
+                      <g key={pt.label}>
+                        <line
+                          x1={pt.x}
+                          y1={pt.y}
+                          x2={pt.x}
+                          y2={waveGeometry.baseLine}
+                          stroke="#E5B7C1"
+                          strokeDasharray="2 2"
+                          strokeWidth="1"
+                        />
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r="3.5"
+                          fill="#FFFFFF"
+                          stroke="#C8536D"
+                          strokeWidth="2"
+                        />
+                        <text
+                          x={pt.x}
+                          y={pt.y - 6}
+                          textAnchor="middle"
+                          fill="#133C2C"
+                          fontSize="10"
+                          fontWeight="700"
+                        >
+                          {pt.count}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
+
+                  {/* Clickable X-axis Wave Labels */}
+                  <div className="mt-0.5 grid grid-cols-6 gap-1 text-center">
+                    {waveVulns.map((v) => (
                       <button
-                        key={level}
+                        key={v.label}
                         type="button"
                         onClick={() =>
                           onDrillToList({
                             unitFilter: selectedUnit,
-                            readinessFilter: level,
+                            vulnFilter: v.label,
                           })
                         }
-                        className={`flex flex-col items-center justify-center rounded-xl border ${st.border} ${st.bg} px-2 py-3.5 text-center transition-colors cursor-pointer`}
+                        title={`${v.label}: ${v.count} คน`}
+                        className="truncate rounded px-0.5 py-0.5 text-[9.5px] font-semibold text-slate-700 hover:bg-[#FCECF1] hover:text-[#982E49] cursor-pointer"
                       >
-                        <span className={`text-xs font-bold ${st.text}`}>
-                          กลุ่ม{level}
-                        </span>
-                        <span
-                          className={`mt-1 font-mono text-2xl font-bold ${st.num} tabular-nums`}
-                        >
-                          {count}
-                        </span>
-                        <span className="text-[11px] font-medium text-slate-800 tabular-nums">
-                          {pct}%
-                        </span>
+                        {shortenVulnLabel(v.label)}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                </div>
+
+                {/* Full 16-Item Vulnerability 2-Column Table Right Beneath Wave Chart */}
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {[stats.vulnCounts.slice(0, 8), stats.vulnCounts.slice(8, 16)].map(
+                    (col, colIdx) => (
+                      <div
+                        key={colIdx}
+                        className="overflow-hidden rounded-lg border border-[#D4E2D6] bg-white"
+                      >
+                        <table className="w-full text-left text-[10.5px]">
+                          <thead className="bg-[#E3F0E5] text-[#144330]">
+                            <tr>
+                              <th className="px-2 py-1 font-bold">ประเภท</th>
+                              <th className="px-2 py-1 text-right font-bold">จำนวน</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#ECF2EC]">
+                            {col.map((v) => (
+                              <tr
+                                key={v.label}
+                                onClick={() =>
+                                  onDrillToList({
+                                    unitFilter: selectedUnit,
+                                    vulnFilter: v.label,
+                                  })
+                                }
+                                className="cursor-pointer hover:bg-[#F3F8F3]"
+                              >
+                                <td className="px-2 py-0.5 text-slate-800">{v.label}</td>
+                                <td
+                                  className={`px-2 py-0.5 text-right font-mono font-bold tabular-nums ${
+                                    v.count > 0 ? 'text-[#185A40]' : 'text-slate-400'
+                                  }`}
+                                >
+                                  {v.count}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
-            ) : (
-              <div className="mt-4 overflow-hidden rounded-lg border border-amber-300 bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAD89A] text-amber-950">
-                    <tr>
-                      <th className="px-3 py-2 font-bold">ระดับความพร้อม</th>
-                      <th className="px-3 py-2 text-right font-bold">จำนวน</th>
-                      <th className="px-3 py-2 text-right font-bold">สัดส่วน</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-amber-100">
-                    {stats.readinessCounts.map(({ level, count, pct }) => (
-                      <tr
-                        key={level}
-                        onClick={() =>
-                          onDrillToList({
-                            unitFilter: selectedUnit,
-                            readinessFilter: level,
-                          })
-                        }
-                        className="cursor-pointer hover:bg-[#FCEEC9]"
-                      >
-                        <td className="px-3 py-2.5 font-semibold text-slate-900">
-                          กลุ่ม{level}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-bold text-amber-950 tabular-nums">
-                          {count} คน
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 tabular-nums">
-                          {pct}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+            </section>
 
-          <p className="mt-4 border-t border-amber-300/80 pt-3 text-xs font-medium text-amber-950/85">
-            คลิกที่ระดับความพร้อมเพื่อเปิดรายชื่อกลุ่มนั้นโดยตรง
-          </p>
-        </section>
-      </div>
+            {/* 2B: อาชีพที่สนใจ (ชาร์จแท่ง) & ความต้องการพัฒนาอาชีพ */}
+            <section className="flex flex-col justify-between rounded-xl border border-[#DCE7DD] bg-white p-3 shadow-xs lg:col-span-5">
+              <div>
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#ECF2EC]">
+                  <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
+                    <Briefcase className="h-4 w-4 text-[#2D7F5E]" />
+                    อาชีพที่สนใจ &amp; แผนพัฒนาอาชีพ
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onDrillToCareerPlan({
+                        mode: 'analytics',
+                        unitFilter: selectedUnit,
+                      })
+                    }
+                    className="text-[11px] font-bold text-[#1B6B4F] hover:underline cursor-pointer"
+                  >
+                    วิเคราะห์แผนอาชีพ →
+                  </button>
+                </div>
 
-      {/* Main Analytics Row 2: Vulnerabilities (Peach), Basic Career Needs (Mint), Mentors (Periwinkle) & Partners (Sage) */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-stretch">
-        {/* ลักษณะความเปราะบางและการด้อยโอกาส (Pastel Peach Coral) */}
-        <section className="flex flex-col justify-between rounded-xl border border-orange-300 bg-[#FADCD0] p-5 shadow-xs xl:col-span-5">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-300/80 pb-3">
-              <h2 className="text-base font-bold text-orange-950">
-                ลักษณะความเปราะบางและการด้อยโอกาส
-              </h2>
-              {displayMode === 'chart' && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllVulns((p) => !p)}
-                  className="text-xs font-bold text-orange-900 hover:underline no-print cursor-pointer"
-                >
-                  {showAllVulns ? 'ย่อเฉพาะที่พบ' : 'แสดงครบ 16 ด้าน'}
-                </button>
-              )}
-            </div>
-
-            {displayMode === 'chart' ? (
-              <div className="mt-3.5 space-y-2 max-h-80 overflow-y-auto pr-1 print:max-h-none print:overflow-visible">
-                {activeVulnList.map((v, idx) => {
-                  const pct =
-                    v.count === 0
-                      ? 0
-                      : Math.max(8, Math.round((v.count / stats.maxVuln) * 100));
-                  const barColor = VULN_BAR_COLORS[idx % VULN_BAR_COLORS.length];
-                  return (
-                    <button
-                      key={v.label}
-                      type="button"
-                      onClick={() =>
-                        onDrillToList({
-                          unitFilter: selectedUnit,
-                          vulnFilter: v.label,
-                        })
-                      }
-                      className="group w-full rounded-lg border border-orange-200 bg-white/95 px-2.5 py-2 text-left transition-colors hover:border-orange-400 hover:bg-white cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-semibold text-slate-900 group-hover:text-orange-950">
-                          {v.label}
-                        </span>
-                        <span
-                          className={`shrink-0 font-mono font-bold tabular-nums ${
-                            v.count > 0 ? 'text-orange-950' : 'text-slate-400'
-                          }`}
-                        >
-                          {v.count} คน
-                        </span>
-                      </div>
-                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-orange-100">
-                        <div
-                          className={`h-full rounded-full ${barColor}`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                {[stats.vulnCounts.slice(0, 8), stats.vulnCounts.slice(8, 16)].map(
-                  (col, colIdx) => (
-                    <div
-                      key={colIdx}
-                      className="overflow-hidden rounded-lg border border-orange-300 bg-white"
-                    >
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-[#F8C8B4] text-orange-950">
-                          <tr>
-                            <th className="px-2.5 py-1.5 font-bold">ประเภท</th>
-                            <th className="px-2.5 py-1.5 text-right font-bold">
-                              จำนวน
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-orange-100">
-                          {col.map((v) => (
-                            <tr
-                              key={v.label}
-                              onClick={() =>
-                                onDrillToList({
-                                  unitFilter: selectedUnit,
-                                  vulnFilter: v.label,
-                                })
-                              }
-                              className="cursor-pointer hover:bg-[#FCECE4]"
-                            >
-                              <td className="px-2.5 py-1.5 text-slate-800">
-                                {v.label}
-                              </td>
-                              <td className="px-2.5 py-1.5 text-right font-mono font-bold text-orange-950 tabular-nums">
-                                {v.count}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )
-                )}
-              </div>
-            )}
-          </div>
-
-          <p className="mt-3 border-t border-orange-300/80 pt-2.5 text-xs font-medium text-orange-950/85">
-            คลิกที่แต่ละด้านเพื่อเปิดรายชื่อผู้ที่มีความเปราะบางด้านนั้น
-          </p>
-        </section>
-
-        {/* ความต้องการพัฒนาด้านอาชีพ (Pastel Mint Aqua) */}
-        <section className="flex flex-col justify-between rounded-xl border border-teal-300 bg-[#C9EFE4] p-5 shadow-xs xl:col-span-4">
-          <div>
-            <div className="flex items-center justify-between border-b border-teal-300/80 pb-3">
-              <h2 className="flex items-center gap-2 text-base font-bold text-teal-950">
-                <Briefcase className="h-4 w-4 text-teal-800" />
-                ความต้องการพัฒนาด้านอาชีพ
-              </h2>
-            </div>
-
-            {displayMode === 'chart' ? (
-              <div className="mt-4 space-y-4">
-                <div className="rounded-lg border border-teal-200 bg-white/95 p-3">
-                  <p className="text-xs font-bold text-teal-950">
-                    ประเภทอาชีพที่สนใจ (คลิกเพื่อค้นหา)
-                  </p>
-                  <div className="mt-2.5 flex h-36 items-end justify-between gap-2 rounded-lg bg-[#E5F7F2] px-3 pt-4 pb-2">
+                {/* Vertical Bar Chart for Survey Interested Occupations */}
+                <div className="mt-2 rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] px-2.5 py-2">
+                  <div className="flex items-center justify-between text-[10.5px] font-bold text-slate-700">
+                    <span>ประเภทอาชีพที่สนใจ (สำรวจ)</span>
+                    <span className="text-[#185A40] tabular-nums">
+                      จัดทำแผนแล้ว {careerDemand.careerPlanPersonCount} คน ({careerDemand.careerPlanHouseholdCount} ครัวเรือน)
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex h-24 items-end justify-between gap-2.5">
                     {stats.occupationCounts.map((item) => {
-                      const barHeight =
+                      const barPct =
                         item.count === 0
-                          ? 6
-                          : Math.max(16, Math.round((item.count / stats.maxOcc) * 100));
+                          ? 10
+                          : Math.max(18, Math.round((item.count / stats.maxOcc) * 100));
                       return (
                         <button
                           key={item.cat}
@@ -1352,19 +1332,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           }
                           className="group flex flex-1 flex-col items-center cursor-pointer"
                         >
-                          <span className="font-mono text-xs font-bold text-slate-950 tabular-nums">
+                          <span className="font-mono text-[10.5px] font-bold text-slate-900 tabular-nums leading-none">
                             {item.count}
                           </span>
-                          <div className="mt-1 flex h-20 w-full items-end">
+                          <div className="mt-1 flex h-14 w-full items-end">
                             <div
-                              className="w-full rounded-t-md transition-opacity group-hover:opacity-85"
+                              className="w-full rounded-t-sm transition-opacity group-hover:opacity-85"
                               style={{
-                                height: `${barHeight}%`,
+                                height: `${barPct}%`,
                                 backgroundColor: item.color,
                               }}
                             />
                           </div>
-                          <span className="mt-1.5 text-[11px] font-semibold text-slate-800 group-hover:text-teal-950">
+                          <span className="mt-1 truncate text-[10px] font-semibold text-slate-700">
                             {item.cat}
                           </span>
                         </button>
@@ -1373,19 +1353,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <p className="text-xs font-bold text-teal-950">
-                    ความต้องการสนับสนุนหลัก
+                {/* Horizontal Grouped Bars: Survey Career Support Needs */}
+                <div className="mt-2.5 rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] p-2.5">
+                  <p className="mb-1.5 text-[10.5px] font-bold text-slate-700">
+                    ความต้องการสนับสนุนหลักด้านอาชีพ (สำรวจ)
                   </p>
-                  <div className="mt-2 space-y-2">
+                  <div className="space-y-1.5">
                     {stats.careerNeedCounts.map((item) => {
-                      const pct =
+                      const wPct =
                         item.count === 0
-                          ? 0
-                          : Math.max(
-                              10,
-                              Math.round((item.count / stats.maxCareerNeed) * 100)
-                            );
+                          ? 4
+                          : Math.max(10, Math.round((item.count / stats.maxCareerNeed) * 100));
                       return (
                         <button
                           key={item.need}
@@ -1396,42 +1374,418 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               searchText: item.need,
                             })
                           }
-                          className="group w-full rounded-lg border border-teal-200 bg-white/95 px-3 py-2 text-left transition-colors hover:border-teal-400 hover:bg-white cursor-pointer"
+                          className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-[#EFF7F0] cursor-pointer"
                         >
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="truncate font-semibold text-slate-800 group-hover:text-slate-950">
-                              {item.need}
-                            </span>
-                            <span className="font-mono font-bold text-teal-950 tabular-nums shrink-0">
-                              {item.count} คน
-                            </span>
-                          </div>
-                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-teal-100">
+                          <span className="w-32 truncate text-[10.5px] font-semibold text-slate-700">
+                            {item.need}
+                          </span>
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8F1E9]">
                             <div
                               className="h-full rounded-full"
                               style={{
-                                width: `${pct}%`,
+                                width: `${wPct}%`,
                                 backgroundColor: item.color,
                               }}
                             />
                           </div>
+                          <span className="w-10 text-right font-mono text-[10.5px] font-bold text-[#185A40] tabular-nums">
+                            {item.count} คน
+                          </span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
+
+                {/* Compact Career Plan Top Occupations Summary */}
+                {careerDemand.topOccupations.length > 0 && (
+                  <div className="mt-2 border-t border-[#ECF2EC] pt-2">
+                    <p className="mb-1 text-[10.5px] font-bold text-[#133C2C]">
+                      อาชีพเป้าหมายยอดนิยมจากแผนพัฒนาอาชีพ
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {careerDemand.topOccupations.slice(0, 4).map((item) => (
+                        <button
+                          key={`${item.category}-${item.label}`}
+                          type="button"
+                          onClick={() =>
+                            onDrillToCareerPlan({
+                              mode: 'analytics',
+                              unitFilter: selectedUnit,
+                              searchText: item.label,
+                            })
+                          }
+                          className="flex items-center justify-between gap-1.5 rounded-lg border border-[#DCE7DD] bg-[#F8FBF8] px-2 py-1 text-left text-[10px] hover:border-[#8BC499] cursor-pointer"
+                        >
+                          <span className="truncate font-semibold text-slate-800">
+                            {item.label}
+                          </span>
+                          <span className="shrink-0 font-mono font-bold text-[#185A40] tabular-nums">
+                            {item.personCount} คน
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="mt-4 space-y-4">
-                <div className="overflow-hidden rounded-lg border border-teal-300 bg-white">
+            </section>
+          </div>
+
+          {/* Subtle Single-Line Botanical Footer Ribbon */}
+          <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE7DD] bg-[#FBFDF9] px-4 py-1.5 text-[11px] font-semibold text-[#1E6B4B]">
+            <span className="flex items-center gap-1.5">
+              <Leaf className="h-3.5 w-3.5 text-[#3B8666]" />
+              เรียนรู้ เติบโต ไปด้วยกัน · หน่วยจัดการเรียนรู้ มูลนิธิชุมชนสงขลา
+            </span>
+            <span className="text-[#185A40]">
+              กสศ. ร่วมสร้างโอกาส เพื่ออนาคตที่ดีกว่า
+            </span>
+          </footer>
+        </div>
+      ) : (
+        /* =====================================================================
+           MODE B: DETAILED TABLE VIEW (All Full Tables & Directories on Top)
+           ===================================================================== */
+        <div className="space-y-4">
+          {/* Table Row 1: Simulated Map + Detailed Tables for Areas, Target/Sex/Age & Readiness */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12 items-stretch">
+            {/* แผนที่จำลอง + ตารางพื้นที่ดำเนินงาน */}
+            <section className="flex flex-col justify-between rounded-2xl border border-[#DCE7DD] bg-white p-4 shadow-xs xl:col-span-5">
+              <div>
+                <div className="mb-2 flex items-center justify-between border-b border-[#ECF2EC] pb-2">
+                  <h2 className="flex items-center gap-2 text-base font-bold text-[#133C2C]">
+                    <MapPin className="h-4 w-4 text-[#2D7F5E]" />
+                    พื้นที่ดำเนินงาน อ.สะเดา (แผนที่จำลอง &amp; ตาราง)
+                  </h2>
+                  <span className="font-mono text-xs font-bold text-[#185A40] tabular-nums">
+                    รวม {allActive.length} คน
+                  </span>
+                </div>
+
+                <SadaoMapDiorama
+                  unitStats={stats.unitMapStats}
+                  selectedUnit={selectedUnit}
+                  onDrillToUnit={(unit) => onDrillToList({ unitFilter: unit })}
+                />
+
+                <div className="mt-3 overflow-hidden rounded-xl border border-[#D4E2D6] bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#B7E6D8] text-teal-950">
+                    <thead className="bg-[#E3F0E5] text-[#144330]">
                       <tr>
-                        <th className="px-3 py-2 font-bold">ประเภทอาชีพสนใจ</th>
-                        <th className="px-3 py-2 text-right font-bold">จำนวน</th>
+                        <th className="px-3 py-2 font-bold">พื้นที่ดำเนินงาน</th>
+                        <th className="px-2.5 py-2 text-right font-bold">ด้อยโอกาส</th>
+                        <th className="px-2.5 py-2 text-right font-bold">ทุน กสศ.</th>
+                        <th className="px-3 py-2 text-right font-bold">รวม (ร้อยละ)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-teal-100">
+                    <tbody className="divide-y divide-[#ECF2EC]">
+                      {stats.unitMapStats.map((u) => (
+                        <tr
+                          key={u.unit}
+                          onClick={() => onDrillToList({ unitFilter: u.unit })}
+                          className="cursor-pointer hover:bg-[#F3F8F3]"
+                        >
+                          <td className="px-3 py-2 font-semibold text-slate-900">
+                            {u.unit}
+                          </td>
+                          <td className="px-2.5 py-2 text-right font-mono text-slate-700 tabular-nums">
+                            {u.generalCount}
+                          </td>
+                          <td className="px-2.5 py-2 text-right font-mono text-[#9A5B13] tabular-nums">
+                            {u.eefCount}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono font-bold text-[#185A40] tabular-nums">
+                            {u.count} คน ({u.pct}%)
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            {/* ตารางจำแนกกลุ่มเป้าหมาย เพศ และช่วงอายุ */}
+            <section className="flex flex-col justify-between rounded-2xl border border-[#DCE7DD] bg-white p-4 shadow-xs xl:col-span-4">
+              <div>
+                <div className="flex items-center justify-between border-b border-[#ECF2EC] pb-2">
+                  <h2 className="flex items-center gap-2 text-base font-bold text-[#133C2C]">
+                    <Users className="h-4 w-4 text-[#2D7F5E]" />
+                    จำแนกกลุ่มเป้าหมาย เพศ และช่วงอายุ
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => onDrillToList({ unitFilter: selectedUnit })}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#1B6B4F] hover:underline cursor-pointer"
+                  >
+                    ดูทั้งหมด
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onDrillToList({
+                        unitFilter: selectedUnit,
+                        groupFilter: 'general_underprivileged',
+                      })
+                    }
+                    className="flex items-center justify-between rounded-xl border border-[#CFE6D4] bg-[#ECF7EE] px-3 py-2 text-left hover:border-[#8BC499] cursor-pointer"
+                  >
+                    <span className="truncate text-xs font-bold text-[#154A34]">
+                      {TARGET_GROUP_SHORT_LABELS.general_underprivileged}
+                    </span>
+                    <span className="ml-2 font-mono text-base font-bold text-[#154A34] tabular-nums">
+                      {stats.generalCount}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onDrillToList({
+                        unitFilter: selectedUnit,
+                        groupFilter: 'eef_scholarship_household',
+                      })
+                    }
+                    className="flex items-center justify-between rounded-xl border border-[#F0D5BA] bg-[#FDF4EB] px-3 py-2 text-left hover:border-[#DEAB7A] cursor-pointer"
+                  >
+                    <span className="truncate text-xs font-bold text-[#7D4719]">
+                      {TARGET_GROUP_SHORT_LABELS.eef_scholarship_household}
+                    </span>
+                    <span className="ml-2 font-mono text-base font-bold text-[#7D4719] tabular-nums">
+                      {stats.eefCount}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="mt-3 overflow-hidden rounded-xl border border-[#D4E2D6] bg-white">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#E3F0E5] text-[#144330]">
+                      <tr>
+                        <th className="px-3 py-2 font-bold">ข้อมูลจำแนก</th>
+                        <th className="px-3 py-2 text-right font-bold">จำนวน</th>
+                        <th className="px-3 py-2 text-right font-bold">สัดส่วน</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECF2EC]">
+                      {[
+                        {
+                          label: 'เพศชาย',
+                          count: stats.maleCount,
+                          pct: `${stats.malePct}%`,
+                          onClick: () =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              genderFilter: 'ชาย',
+                            }),
+                        },
+                        {
+                          label: 'เพศหญิง',
+                          count: stats.femaleCount,
+                          pct: `${stats.femalePct}%`,
+                          onClick: () =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              genderFilter: 'หญิง',
+                            }),
+                        },
+                        {
+                          label: 'ช่วงอายุ 15-24 ปี (เยาวชน)',
+                          count: stats.youthCount,
+                          pct:
+                            stats.total > 0
+                              ? `${Math.round((stats.youthCount / stats.total) * 100)}%`
+                              : '0%',
+                          onClick: () =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              ageGroupFilter: '15-24',
+                            }),
+                        },
+                        {
+                          label: 'ช่วงอายุ 25-59 ปี (วัยแรงงาน)',
+                          count: stats.adultCount,
+                          pct:
+                            stats.total > 0
+                              ? `${Math.round((stats.adultCount / stats.total) * 100)}%`
+                              : '0%',
+                          onClick: () =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              ageGroupFilter: '25-59',
+                            }),
+                        },
+                        {
+                          label: 'ช่วงอายุ 60 ปีขึ้นไป (ผู้สูงอายุ)',
+                          count: stats.seniorCount,
+                          pct:
+                            stats.total > 0
+                              ? `${Math.round((stats.seniorCount / stats.total) * 100)}%`
+                              : '0%',
+                          onClick: () =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              ageGroupFilter: '60+',
+                            }),
+                        },
+                      ].map((row) => (
+                        <tr
+                          key={row.label}
+                          onClick={row.onClick}
+                          className="cursor-pointer hover:bg-[#F3F8F3]"
+                        >
+                          <td className="px-3 py-2 font-medium text-slate-800">
+                            {row.label}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono font-bold text-[#185A40] tabular-nums">
+                            {row.count} คน
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono text-slate-700 tabular-nums">
+                            {row.pct}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="mt-3 border-t border-[#ECF2EC] pt-2 text-xs text-slate-600 tabular-nums">
+                รวม{' '}
+                <button
+                  type="button"
+                  onClick={() => onDrillToHouseholds({ unitFilter: selectedUnit })}
+                  className="font-bold text-[#1B6B4F] underline cursor-pointer"
+                >
+                  {householdStats.totalHouseholds} ครัวเรือน
+                </button>{' '}
+                · สมาชิกในบ้านรวม{' '}
+                <strong className="text-slate-900">
+                  {householdStats.totalFamilyMembers} คน
+                </strong>
+              </div>
+            </section>
+
+            {/* ตารางระดับความพร้อมของผู้ร่วมเรียนรู้ */}
+            <section className="flex flex-col justify-between rounded-2xl border border-[#DCE7DD] bg-white p-4 shadow-xs xl:col-span-3">
+              <div>
+                <div className="flex items-center justify-between border-b border-[#ECF2EC] pb-2">
+                  <h2 className="flex items-center gap-2 text-base font-bold text-[#133C2C]">
+                    <UserCheck className="h-4 w-4 text-[#2D7F5E]" />
+                    ระดับความพร้อมของผู้ร่วมเรียนรู้
+                  </h2>
+                </div>
+
+                <div className="mt-3 overflow-hidden rounded-xl border border-[#D4E2D6] bg-white">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#E3F0E5] text-[#144330]">
+                      <tr>
+                        <th className="px-3 py-2 font-bold">ระดับความพร้อม</th>
+                        <th className="px-3 py-2 text-right font-bold">จำนวน</th>
+                        <th className="px-3 py-2 text-right font-bold">สัดส่วน</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECF2EC]">
+                      {stats.readinessCounts.map(({ level, count, pct }) => (
+                        <tr
+                          key={level}
+                          onClick={() =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              readinessFilter: level,
+                            })
+                          }
+                          className="cursor-pointer hover:bg-[#F3F8F3]"
+                        >
+                          <td className="px-3 py-2 font-semibold text-slate-900">
+                            กลุ่ม{level}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono font-bold text-[#185A40] tabular-nums">
+                            {count} คน
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono text-slate-700 tabular-nums">
+                            {pct}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* Table Row 2: Full 16 Vulnerabilities + Survey Career Tables + Mentors & Partners */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12 items-stretch">
+            {/* ตารางลักษณะความเปราะบางครบ 16 ด้าน */}
+            <section className="rounded-2xl border border-[#DCE7DD] bg-white p-4 shadow-xs xl:col-span-5">
+              <div className="flex items-center justify-between border-b border-[#ECF2EC] pb-2">
+                <h2 className="text-base font-bold text-[#133C2C]">
+                  ลักษณะความเปราะบางและการด้อยโอกาส (ครบ 16 ด้าน)
+                </h2>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                {[stats.vulnCounts.slice(0, 8), stats.vulnCounts.slice(8, 16)].map(
+                  (col, colIdx) => (
+                    <div
+                      key={colIdx}
+                      className="overflow-hidden rounded-xl border border-[#D4E2D6] bg-white"
+                    >
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#E3F0E5] text-[#144330]">
+                          <tr>
+                            <th className="px-2.5 py-1.5 font-bold">ประเภท</th>
+                            <th className="px-2.5 py-1.5 text-right font-bold">จำนวน</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECF2EC]">
+                          {col.map((v) => (
+                            <tr
+                              key={v.label}
+                              onClick={() =>
+                                onDrillToList({
+                                  unitFilter: selectedUnit,
+                                  vulnFilter: v.label,
+                                })
+                              }
+                              className="cursor-pointer hover:bg-[#F3F8F3]"
+                            >
+                              <td className="px-2.5 py-1.5 text-slate-800">{v.label}</td>
+                              <td className="px-2.5 py-1.5 text-right font-mono font-bold text-[#185A40] tabular-nums">
+                                {v.count}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )
+                )}
+              </div>
+            </section>
+
+            {/* ตารางความต้องการด้านอาชีพ (สำรวจ) */}
+            <section className="rounded-2xl border border-[#DCE7DD] bg-white p-4 shadow-xs xl:col-span-4">
+              <div className="flex items-center justify-between border-b border-[#ECF2EC] pb-2">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#133C2C]">
+                  <Briefcase className="h-4 w-4 text-[#2D7F5E]" />
+                  ความต้องการพัฒนาอาชีพ (สำรวจ)
+                </h2>
+              </div>
+              <div className="mt-3 space-y-3">
+                <div className="overflow-hidden rounded-xl border border-[#D4E2D6] bg-white">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#E3F0E5] text-[#144330]">
+                      <tr>
+                        <th className="px-3 py-1.5 font-bold">ประเภทอาชีพสนใจ</th>
+                        <th className="px-3 py-1.5 text-right font-bold">จำนวน</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECF2EC]">
                       {stats.occupationCounts.map((item) => (
                         <tr
                           key={item.cat}
@@ -1441,10 +1795,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               occFilter: item.cat,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#E7F7F2]"
+                          className="cursor-pointer hover:bg-[#F3F8F3]"
                         >
                           <td className="px-3 py-1.5 text-slate-800">{item.cat}</td>
-                          <td className="px-3 py-1.5 text-right font-mono font-bold text-teal-950 tabular-nums">
+                          <td className="px-3 py-1.5 text-right font-mono font-bold text-[#185A40] tabular-nums">
                             {item.count} คน
                           </td>
                         </tr>
@@ -1453,15 +1807,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </table>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border border-teal-300 bg-white">
+                <div className="overflow-hidden rounded-xl border border-[#D4E2D6] bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#B7E6D8] text-teal-950">
+                    <thead className="bg-[#E3F0E5] text-[#144330]">
                       <tr>
-                        <th className="px-3 py-2 font-bold">ความต้องการสนับสนุน</th>
-                        <th className="px-3 py-2 text-right font-bold">จำนวน</th>
+                        <th className="px-3 py-1.5 font-bold">ความต้องการสนับสนุน</th>
+                        <th className="px-3 py-1.5 text-right font-bold">จำนวน</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-teal-100">
+                    <tbody className="divide-y divide-[#ECF2EC]">
                       {stats.careerNeedCounts.map((item) => (
                         <tr
                           key={item.need}
@@ -1471,10 +1825,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               searchText: item.need,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#E7F7F2]"
+                          className="cursor-pointer hover:bg-[#F3F8F3]"
                         >
                           <td className="px-3 py-1.5 text-slate-800">{item.need}</td>
-                          <td className="px-3 py-1.5 text-right font-mono font-bold text-teal-950 tabular-nums">
+                          <td className="px-3 py-1.5 text-right font-mono font-bold text-[#185A40] tabular-nums">
                             {item.count} คน
                           </td>
                         </tr>
@@ -1483,279 +1837,153 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </table>
                 </div>
               </div>
-            )}
-          </div>
+            </section>
 
-          <p className="mt-3 border-t border-teal-300/80 pt-2.5 text-xs font-medium text-teal-950/85">
-            คลิกแท่งกราฟหรือหัวข้อเพื่อค้นหาผู้ร่วมเรียนรู้ที่เกี่ยวข้อง
-          </p>
-        </section>
+            {/* พี่เลี้ยงและภาคีเครือข่ายทั้งหมด */}
+            <section className="flex flex-col justify-between rounded-2xl border border-[#DCE7DD] bg-white p-4 shadow-xs xl:col-span-3">
+              <div className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between border-b border-[#ECF2EC] pb-2">
+                    <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
+                      <UserCheck className="h-4 w-4 text-[#2D7F5E]" />
+                      พี่เลี้ยงผู้ร่วมเรียนรู้
+                    </h2>
+                    <span className="font-mono text-xs font-bold text-[#1B6B4F] tabular-nums">
+                      {stats.mentors.length} คน
+                    </span>
+                  </div>
+                  <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                    {stats.mentors.length === 0 ? (
+                      <p className="py-3 text-center text-slate-500">
+                        ยังไม่ได้ระบุชื่อพี่เลี้ยง
+                      </p>
+                    ) : (
+                      stats.mentors.map(([name, c]) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              searchText: name,
+                            })
+                          }
+                          className="flex w-full items-center justify-between rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] px-2.5 py-1.5 text-left hover:bg-[#EFF7F0] cursor-pointer"
+                        >
+                          <span className="truncate font-semibold text-slate-900">
+                            {name}
+                          </span>
+                          <span className="font-mono font-bold text-[#185A40] tabular-nums">
+                            {c} เคส
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
 
-        {/* พี่เลี้ยง (Pastel Periwinkle Indigo) & ภาคีหน่วยงาน (Pastel Sage Pistachio) */}
-        <section className="grid grid-cols-1 gap-4 xl:col-span-3">
-          <div className="rounded-xl border border-indigo-300 bg-[#DBD7FD] p-4 shadow-xs">
-            <div className="flex items-center justify-between border-b border-indigo-300/80 pb-2.5">
-              <h2 className="text-sm font-bold text-indigo-950">
-                พี่เลี้ยงผู้ร่วมเรียนรู้
-              </h2>
-              <span className="font-mono text-lg font-bold text-indigo-950 tabular-nums">
-                {stats.mentors.length} คน
-              </span>
-            </div>
-            <div className="mt-2.5 max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs">
-              {stats.mentors.length === 0 ? (
-                <p className="py-2 font-medium text-indigo-900">ยังไม่ได้ระบุชื่อพี่เลี้ยง</p>
-              ) : (
-                stats.mentors.map(([name, c]) => {
-                  const pct = Math.max(12, Math.round((c / stats.maxMentor) * 100));
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      onClick={() =>
-                        onDrillToList({
-                          unitFilter: selectedUnit,
-                          searchText: name,
-                        })
-                      }
-                      className="w-full rounded-md border border-indigo-200 bg-white/95 px-2.5 py-1.5 text-left transition-colors hover:border-indigo-400 hover:bg-white cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-semibold text-slate-900">
-                          {name}
-                        </span>
-                        <span className="font-mono font-bold text-indigo-900 tabular-nums shrink-0">
-                          {c} เคส
-                        </span>
-                      </div>
-                      {displayMode === 'chart' && (
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
-                          <div
-                            className="h-full rounded-full bg-[#818CF8]"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-emerald-300 bg-[#D3F1D3] p-4 shadow-xs">
-            <div className="flex items-center justify-between border-b border-emerald-300/80 pb-2.5">
-              <h2 className="flex items-center gap-1.5 text-sm font-bold text-emerald-950">
-                <Building2 className="h-4 w-4 text-emerald-800" />
-                ภาคีหน่วยงานเครือข่าย
-              </h2>
-              <span className="font-mono text-lg font-bold text-emerald-950 tabular-nums">
-                {stats.partners.length} แห่ง
-              </span>
-            </div>
-            <div className="mt-2.5 max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
-              {stats.partners.length === 0 ? (
-                <p className="py-2 font-medium text-emerald-900">ยังไม่ได้ระบุชื่อภาคีหน่วยงาน</p>
-              ) : (
-                stats.partners.map(([name, c]) => {
-                  const pct = Math.max(12, Math.round((c / stats.maxPartner) * 100));
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      onClick={() =>
-                        onDrillToList({
-                          unitFilter: selectedUnit,
-                          searchText: name,
-                        })
-                      }
-                      className="w-full rounded-md border border-emerald-200 bg-white/95 px-2.5 py-1.5 text-left transition-colors hover:border-emerald-400 hover:bg-white cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-semibold text-slate-900">
-                          {name}
-                        </span>
-                        <span className="font-mono font-bold text-emerald-900 tabular-nums shrink-0">
-                          {c} เคส
-                        </span>
-                      </div>
-                      {displayMode === 'chart' && (
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
-                          <div
-                            className="h-full rounded-full bg-[#34D399]"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* สรุปความต้องการด้านอาชีพ (Pastel Lilac Container + Sky & Blossom Sub-panels) */}
-      <section className="rounded-xl border border-violet-300 bg-[#E5DBFC] p-5 shadow-xs">
-        <div className="flex flex-col justify-between gap-3 border-b border-violet-300/80 pb-4 lg:flex-row lg:items-center">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-violet-950">
-              <Sparkles className="h-4 w-4 text-violet-700" />
-              สรุปความต้องการด้านอาชีพ
-            </h2>
-            <p className="mt-0.5 text-xs font-medium text-violet-950/85 tabular-nums">
-              สรุปภาพรวมจำนวนบุคคลและจำนวนครัวเรือน (ไม่นับซ้ำคู่เชื่อมโยง)
-              <span className="mx-1.5" aria-hidden="true">
-                ·
-              </span>
-              มีแผนอาชีพแล้ว{' '}
-              <strong className="text-violet-950">
-                {careerDemand.careerPlanPersonCount} บุคคล
-              </strong>{' '}
-              /{' '}
-              <strong className="text-violet-950">
-                {careerDemand.careerPlanHouseholdCount} ครัวเรือน
-              </strong>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 no-print">
-            <button
-              type="button"
-              onClick={() =>
-                onDrillToCareerPlan({
-                  mode: 'analytics',
-                  unitFilter: selectedUnit,
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400 bg-white px-3 py-1.5 text-xs font-bold text-violet-950 hover:bg-violet-50 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Home className="h-3.5 w-3.5 text-violet-700" />
-              เปิดรายละเอียดแผนพัฒนาอาชีพทั้งหมด
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-2 items-stretch">
-          {/* ส่วนที่ 1: หมวดหมู่อาชีพเป้าหมาย (Pastel Ice Blue) */}
-          <div className="flex flex-col justify-between rounded-xl border border-sky-300 bg-[#CFE8FD] p-4">
-            <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
-                <h3 className="text-sm font-bold text-sky-950">
-                  หมวดหมู่อาชีพเป้าหมาย
-                </h3>
-                <div className="flex items-center gap-3 text-xs text-slate-700 tabular-nums">
-                  {displayMode === 'chart' && (
-                    <>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-xs bg-[#2EC4B6]" />
-                        บุคคล ({careerDemand.desiredPersonCount})
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-xs bg-[#60A5FA]" />
-                        ครัวเรือน ({careerDemand.desiredHouseholdCount})
-                      </span>
-                    </>
-                  )}
+                <div>
+                  <div className="flex items-center justify-between border-b border-[#ECF2EC] pb-2">
+                    <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
+                      <Building2 className="h-4 w-4 text-[#2D7F5E]" />
+                      ภาคีเครือข่ายที่เกี่ยวข้อง
+                    </h2>
+                    <span className="font-mono text-xs font-bold text-[#1B6B4F] tabular-nums">
+                      {stats.partners.length} แห่ง
+                    </span>
+                  </div>
+                  <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                    {stats.partners.length === 0 ? (
+                      <p className="py-3 text-center text-slate-500">
+                        ยังไม่ได้ระบุชื่อภาคีหน่วยงาน
+                      </p>
+                    ) : (
+                      stats.partners.map(([name, c], idx) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() =>
+                            onDrillToList({
+                              unitFilter: selectedUnit,
+                              searchText: name,
+                            })
+                          }
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] px-2.5 py-1.5 text-left hover:bg-[#EFF7F0] cursor-pointer"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                                PARTNER_BADGE_STYLES[idx % PARTNER_BADGE_STYLES.length]
+                              }`}
+                            >
+                              <Building2 className="h-3 w-3" />
+                            </span>
+                            <span className="truncate font-semibold text-slate-800">
+                              {name}
+                            </span>
+                          </span>
+                          <span className="shrink-0 font-mono font-bold text-[#185A40] tabular-nums">
+                            {c} เคส
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
+            </section>
+          </div>
 
-              {displayMode === 'chart' ? (
-                <div className="space-y-2.5">
-                  {careerDemand.occupationGroups.map((group, idx) => {
-                    const personPct =
-                      group.personCount === 0
-                        ? 0
-                        : Math.max(
-                            8,
-                            Math.round((group.personCount / maxOccGroupCount) * 100)
-                          );
-                    const hhPct =
-                      group.householdCount === 0
-                        ? 0
-                        : Math.max(
-                            8,
-                            Math.round(
-                              (group.householdCount / maxOccGroupCount) * 100
-                            )
-                          );
-                    const barHue = CHART_COLORS[idx % CHART_COLORS.length];
-                    return (
-                      <button
-                        key={group.id}
-                        type="button"
-                        onClick={() =>
-                          onDrillToCareerPlan({
-                            mode: 'analytics',
-                            unitFilter: selectedUnit,
-                            categoryFilter: group.title,
-                          })
-                        }
-                        className="group w-full rounded-lg border border-sky-200 bg-white/95 px-3 py-2 text-left transition-colors hover:border-sky-400 cursor-pointer"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-semibold text-slate-900 group-hover:text-sky-950">
-                            {group.shortTitle}
-                          </span>
-                          <span className="shrink-0 font-mono text-[11px] tabular-nums">
-                            <strong
-                              className={
-                                group.personCount > 0
-                                  ? 'text-teal-800'
-                                  : 'text-slate-400'
-                              }
-                            >
-                              {group.personCount} คน
-                            </strong>
-                            <span className="mx-1 text-slate-300">/</span>
-                            <strong
-                              className={
-                                group.householdCount > 0
-                                  ? 'text-sky-800'
-                                  : 'text-slate-400'
-                              }
-                            >
-                              {group.householdCount} ครัวเรือน
-                            </strong>
-                          </span>
-                        </div>
-                        <div className="mt-1.5 space-y-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-100">
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${personPct}%`,
-                                backgroundColor: barHue,
-                              }}
-                            />
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-100">
-                            <div
-                              className="h-full rounded-full bg-[#60A5FA]"
-                              style={{ width: `${hhPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="overflow-hidden rounded-lg border border-sky-300 bg-white">
+          {/* Table Row 3: Full Career Demand & Business Plan Tables */}
+          <section className="rounded-2xl border border-[#DCE7DD] bg-white p-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECF2EC] pb-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#133C2C]">
+                  <Sparkles className="h-4 w-4 text-[#2D7F5E]" />
+                  สรุปความต้องการด้านอาชีพและแผนพัฒนาธุรกิจ (ตารางบุคคลและครัวเรือน)
+                </h2>
+                <p className="mt-0.5 text-xs font-medium text-slate-600 tabular-nums">
+                  มีแผนอาชีพแล้ว{' '}
+                  <strong className="text-[#185A40]">
+                    {careerDemand.careerPlanPersonCount} บุคคล
+                  </strong>{' '}
+                  /{' '}
+                  <strong className="text-[#185A40]">
+                    {careerDemand.careerPlanHouseholdCount} ครัวเรือน
+                  </strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onDrillToCareerPlan({
+                    mode: 'analytics',
+                    unitFilter: selectedUnit,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C7E0CC] bg-[#F2F8F3] px-3 py-1.5 text-xs font-bold text-[#14533B] hover:bg-[#E4F2E6] cursor-pointer no-print"
+              >
+                <Home className="h-3.5 w-3.5 text-[#1B6B4F]" />
+                เปิดรายละเอียดแผนพัฒนาอาชีพทั้งหมด
+              </button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {/* Target Occupation Groups Table */}
+              <div className="space-y-3 rounded-xl border border-[#DCE7DD] bg-[#F8FBF8] p-3">
+                <h3 className="text-sm font-bold text-[#133C2C]">
+                  หมวดหมู่อาชีพเป้าหมาย
+                </h3>
+                <div className="overflow-hidden rounded-lg border border-[#D4E2D6] bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#BCDFFD] text-sky-950">
+                    <thead className="bg-[#E3F0E5] text-[#144330]">
                       <tr>
                         <th className="px-3 py-2 font-bold">หมวดหมู่อาชีพเป้าหมาย</th>
-                        <th className="w-24 px-3 py-2 text-right font-bold">
-                          บุคคล
-                        </th>
-                        <th className="w-28 px-3 py-2 text-right font-bold">
-                          ครัวเรือน
-                        </th>
+                        <th className="w-24 px-3 py-2 text-right font-bold">บุคคล</th>
+                        <th className="w-24 px-3 py-2 text-right font-bold">ครัวเรือน</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-sky-100">
+                    <tbody className="divide-y divide-[#ECF2EC]">
                       {careerDemand.occupationGroups.map((group) => (
                         <tr
                           key={group.id}
@@ -1766,14 +1994,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               categoryFilter: group.title,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#EAF5FF]"
+                          className="cursor-pointer hover:bg-[#F3F8F3]"
                         >
                           <td className="px-3 py-2 font-medium text-slate-900">
                             {group.shortTitle}
                           </td>
                           <td
                             className={`px-3 py-2 text-right font-mono font-bold tabular-nums ${
-                              group.personCount > 0 ? 'text-teal-800' : 'text-slate-400'
+                              group.personCount > 0 ? 'text-[#185A40]' : 'text-slate-400'
                             }`}
                           >
                             {group.personCount} คน
@@ -1781,7 +2009,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <td
                             className={`px-3 py-2 text-right font-mono font-bold tabular-nums ${
                               group.householdCount > 0
-                                ? 'text-sky-800'
+                                ? 'text-[#2D689E]'
                                 : 'text-slate-400'
                             }`}
                           >
@@ -1792,166 +2020,51 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </tbody>
                   </table>
                 </div>
-              )}
-            </div>
 
-            {/* Compact Popular Occupations Spotlight */}
-            <div className="mt-4 border-t border-sky-300/80 pt-3">
-              <p className="text-xs font-bold text-sky-950">
-                อาชีพเป้าหมายที่ได้รับความสนใจสูงสุด
-              </p>
-              {careerDemand.topOccupations.length === 0 ? (
-                <p className="mt-1.5 text-xs text-slate-600">
-                  ยังไม่มีการเลือกอาชีพเป้าหมายในแผนพัฒนาอาชีพ
-                </p>
-              ) : (
-                <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {careerDemand.topOccupations.map((item) => (
-                    <button
-                      key={`${item.category}-${item.label}`}
-                      type="button"
-                      onClick={() =>
-                        onDrillToCareerPlan({
-                          mode: 'analytics',
-                          unitFilter: selectedUnit,
-                          searchText: item.label,
-                        })
-                      }
-                      className="flex items-center justify-between gap-2 rounded-lg border border-sky-300 bg-white/95 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-sky-500 hover:bg-white cursor-pointer"
-                    >
-                      <span className="truncate font-semibold text-slate-900">
-                        {item.label}
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px] font-bold text-sky-900 tabular-nums">
-                        {item.personCount} คน · {item.householdCount} ครัวเรือน
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ส่วนที่ 2: ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้ (Pastel Blossom Pink) */}
-          <div className="flex flex-col justify-between rounded-xl border border-pink-300 bg-[#FADCEB] p-4">
-            <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3">
-                <h3 className="text-sm font-bold text-pink-950">
-                  ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้
-                </h3>
-                <div className="flex items-center gap-3 text-xs font-medium text-slate-800 tabular-nums">
-                  {displayMode === 'chart' && (
-                    <>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-xs bg-[#A78BFA]" />
-                        บุคคล ({careerDemand.needPersonCount})
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-xs bg-[#FBBF24]" />
-                        ครัวเรือน ({careerDemand.needHouseholdCount})
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {displayMode === 'chart' ? (
-                <div className="space-y-3">
-                  {careerDemand.developmentNeedGroups.map((group, idx) => {
-                    const personPct =
-                      group.personCount === 0
-                        ? 0
-                        : Math.max(
-                            8,
-                            Math.round((group.personCount / maxNeedGroupCount) * 100)
-                          );
-                    const hhPct =
-                      group.householdCount === 0
-                        ? 0
-                        : Math.max(
-                            8,
-                            Math.round(
-                              (group.householdCount / maxNeedGroupCount) * 100
-                            )
-                          );
-                    const barHue = CHART_COLORS[(idx + 4) % CHART_COLORS.length];
-                    return (
+                {careerDemand.topOccupations.length > 0 && (
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {careerDemand.topOccupations.map((item) => (
                       <button
-                        key={group.id}
+                        key={`${item.category}-${item.label}`}
                         type="button"
                         onClick={() =>
                           onDrillToCareerPlan({
                             mode: 'analytics',
                             unitFilter: selectedUnit,
-                            categoryFilter: group.title,
+                            searchText: item.label,
                           })
                         }
-                        className="group w-full rounded-lg border border-pink-200 bg-white/95 px-3 py-2.5 text-left transition-colors hover:border-pink-400 cursor-pointer"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[#DCE7DD] bg-white px-2.5 py-1.5 text-left text-xs hover:border-[#8BC499] cursor-pointer"
                       >
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-semibold text-slate-900 group-hover:text-pink-950">
-                            {group.shortTitle}
-                          </span>
-                          <span className="shrink-0 font-mono text-[11px] tabular-nums">
-                            <strong
-                              className={
-                                group.personCount > 0
-                                  ? 'text-violet-800'
-                                  : 'text-slate-400'
-                              }
-                            >
-                              {group.personCount} คน
-                            </strong>
-                            <span className="mx-1 text-slate-300">/</span>
-                            <strong
-                              className={
-                                group.householdCount > 0
-                                  ? 'text-amber-800'
-                                  : 'text-slate-400'
-                              }
-                            >
-                              {group.householdCount} ครัวเรือน
-                            </strong>
-                          </span>
-                        </div>
-                        <div className="mt-2 space-y-1">
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-pink-100">
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${personPct}%`,
-                                backgroundColor: barHue,
-                              }}
-                            />
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-pink-100">
-                            <div
-                              className="h-full rounded-full bg-[#FBBF24]"
-                              style={{ width: `${hhPct}%` }}
-                            />
-                          </div>
-                        </div>
+                        <span className="truncate font-semibold text-slate-900">
+                          {item.label}
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] font-bold text-[#185A40] tabular-nums">
+                          {item.personCount} / {item.householdCount}
+                        </span>
                       </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="overflow-hidden rounded-lg border border-pink-300 bg-white">
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Development Need Groups Table */}
+              <div className="space-y-3 rounded-xl border border-[#DCE7DD] bg-[#F8FBF8] p-3">
+                <h3 className="text-sm font-bold text-[#133C2C]">
+                  ความต้องการพัฒนาอาชีพ ทักษะ และการสร้างรายได้
+                </h3>
+                <div className="overflow-hidden rounded-lg border border-[#D4E2D6] bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F8C6DF] text-pink-950">
+                    <thead className="bg-[#E3F0E5] text-[#144330]">
                       <tr>
                         <th className="px-3 py-2 font-bold">
                           ด้านความต้องการพัฒนาอาชีพและทักษะ
                         </th>
-                        <th className="w-24 px-3 py-2 text-right font-bold">
-                          บุคคล
-                        </th>
-                        <th className="w-28 px-3 py-2 text-right font-bold">
-                          ครัวเรือน
-                        </th>
+                        <th className="w-24 px-3 py-2 text-right font-bold">บุคคล</th>
+                        <th className="w-24 px-3 py-2 text-right font-bold">ครัวเรือน</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-pink-100">
+                    <tbody className="divide-y divide-[#ECF2EC]">
                       {careerDemand.developmentNeedGroups.map((group) => (
                         <tr
                           key={group.id}
@@ -1962,24 +2075,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               categoryFilter: group.title,
                             })
                           }
-                          className="cursor-pointer hover:bg-[#FDECF5]"
+                          className="cursor-pointer hover:bg-[#F3F8F3]"
                         >
-                          <td className="px-3 py-2.5 font-medium text-slate-900">
+                          <td className="px-3 py-2 font-medium text-slate-900">
                             {group.shortTitle}
                           </td>
                           <td
-                            className={`px-3 py-2.5 text-right font-mono font-bold tabular-nums ${
-                              group.personCount > 0
-                                ? 'text-violet-800'
-                                : 'text-slate-400'
+                            className={`px-3 py-2 text-right font-mono font-bold tabular-nums ${
+                              group.personCount > 0 ? 'text-[#5A4798]' : 'text-slate-400'
                             }`}
                           >
                             {group.personCount} คน
                           </td>
                           <td
-                            className={`px-3 py-2.5 text-right font-mono font-bold tabular-nums ${
+                            className={`px-3 py-2 text-right font-mono font-bold tabular-nums ${
                               group.householdCount > 0
-                                ? 'text-amber-800'
+                                ? 'text-[#8E6116]'
                                 : 'text-slate-400'
                             }`}
                           >
@@ -1990,217 +2101,69 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </tbody>
                   </table>
                 </div>
-              )}
-            </div>
 
-            {/* Compact Top Development Needs Spotlight */}
-            <div className="mt-4 border-t border-pink-300/80 pt-3">
-              <p className="text-xs font-bold text-pink-950">
-                ประเด็นสนับสนุนที่ต้องการมากที่สุด
-              </p>
-              {careerDemand.topNeeds.length === 0 ? (
-                <p className="mt-1.5 text-xs text-slate-600">
-                  ยังไม่มีการเลือกความต้องการพัฒนาอาชีพในแผนพัฒนาอาชีพ
-                </p>
-              ) : (
-                <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {careerDemand.topNeeds.map((item) => (
-                    <button
-                      key={`${item.category}-${item.label}`}
-                      type="button"
-                      onClick={() =>
-                        onDrillToCareerPlan({
-                          mode: 'analytics',
-                          unitFilter: selectedUnit,
-                          searchText: item.label,
-                        })
-                      }
-                      className="flex items-center justify-between gap-2 rounded-lg border border-pink-300 bg-white/95 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-pink-500 hover:bg-white cursor-pointer"
-                    >
-                      <span className="truncate font-semibold text-slate-900">
-                        {item.label}
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px] font-bold text-pink-950 tabular-nums">
-                        {item.personCount} คน · {item.householdCount} ครัวเรือน
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
+                {careerDemand.topNeeds.length > 0 && (
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {careerDemand.topNeeds.map((item) => (
+                      <button
+                        key={`${item.category}-${item.label}`}
+                        type="button"
+                        onClick={() =>
+                          onDrillToCareerPlan({
+                            mode: 'analytics',
+                            unitFilter: selectedUnit,
+                            searchText: item.label,
+                          })
+                        }
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[#DCE7DD] bg-white px-2.5 py-1.5 text-left text-xs hover:border-[#8BC499] cursor-pointer"
+                      >
+                        <span className="truncate font-semibold text-slate-900">
+                          {item.label}
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] font-bold text-[#185A40] tabular-nums">
+                          {item.personCount} / {item.householdCount}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* Admin Operational Section: Incomplete Data & Special Cohorts (Bottom of Dashboard) */}
-      <section className="rounded-xl border border-amber-300 bg-gradient-to-r from-[#FCE7C4] via-[#FBDCE3] to-[#DEDFFD] p-5 shadow-xs no-print">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-300/80 pb-3">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
-            <div>
-              <h2 className="text-sm font-bold text-slate-950 sm:text-base">
-                จุดสังเกตข้อมูลที่ยังไม่สมบูรณ์ &amp; กลุ่มข้อมูลเฉพาะที่ต้องติดตาม (สำหรับเจ้าหน้าที่ / Admin)
-              </h2>
-              <p className="text-xs font-medium text-slate-800">
-                ส่วนปฏิบัติการสำหรับผู้ดูแลระบบในการตรวจสอบความครบถ้วนและติดตามรายกรณี — กดเลือกแต่ละรายการเพื่อเปิดดูรายชื่อได้ทันที
+          {/* Botanical Rolling Hills Footer */}
+          <footer className="relative overflow-hidden rounded-2xl border border-[#DCE7DD] bg-[#FBFDF9] no-print">
+            <div className="relative z-10 flex flex-col items-center justify-between gap-2 px-6 py-4 sm:flex-row">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#1E6B4B]">
+                <CheckCircle2 className="h-4 w-4 text-[#3B8666]" />
+                <span>เรียนรู้ เติบโต ไปด้วยกัน · หน่วยจัดการเรียนรู้ มูลนิธิชุมชนสงขลา</span>
+              </div>
+              <p className="text-xs font-semibold text-[#185A40]">
+                กสศ. ร่วมสร้างโอกาส เพื่ออนาคตที่ดีกว่า
               </p>
             </div>
-          </div>
-          {anomalies.length > 0 && (
-            <button
-              type="button"
-              onClick={onOpenAnomalies}
-              className="shrink-0 rounded-lg border border-amber-400 bg-white px-3.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100 whitespace-nowrap cursor-pointer"
+            <svg
+              viewBox="0 0 1200 72"
+              preserveAspectRatio="none"
+              className="block h-10 w-full"
+              aria-hidden="true"
             >
-              ตรวจรายละเอียดแจ้งเตือน ({anomalies.length})
-            </button>
-          )}
+              <path
+                d="M0 44 Q180 14 400 38 T820 32 T1200 40 L1200 72 L0 72 Z"
+                fill="#DCEAD4"
+              />
+              <path
+                d="M0 54 Q260 28 540 48 T1040 40 L1200 48 L1200 72 L0 72 Z"
+                fill="#C7DFBF"
+              />
+              <path
+                d="M0 64 Q360 46 720 60 T1200 54 L1200 72 L0 72 Z"
+                fill="#B1D3A7"
+              />
+            </svg>
+          </footer>
         </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Incomplete Data Column */}
-          <div className="rounded-xl border border-amber-300 bg-white/95 p-3.5 space-y-2.5">
-            <p className="text-xs font-bold text-amber-950">
-              ข้อมูลที่ยังไม่สมบูรณ์ / รอเติมเต็ม
-            </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    specialFilter: 'INCOMPLETE_ANY',
-                  })
-                }
-                className="flex flex-col justify-between rounded-lg border border-amber-300 bg-[#FCE0AF] p-3 text-left transition-colors hover:border-amber-500 hover:bg-[#FBD491] cursor-pointer"
-              >
-                <span className="text-[11px] font-bold text-amber-950">
-                  ข้อมูลยังไม่ครบ/ผิดปกติ
-                </span>
-                <span className="mt-1 font-mono text-xl font-bold text-amber-950 tabular-nums">
-                  {highlightStats.incompleteCount} คน
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    specialFilter: 'INCOMPLETE_ONEPLAN',
-                  })
-                }
-                className="flex flex-col justify-between rounded-lg border border-rose-300 bg-[#FAD5DD] p-3 text-left transition-colors hover:border-rose-500 hover:bg-[#F8C2CE] cursor-pointer"
-              >
-                <span className="text-[11px] font-bold text-rose-950">
-                  One Plan ไม่ครบ 7 ด้าน
-                </span>
-                <span className="mt-1 font-mono text-xl font-bold text-rose-950 tabular-nums">
-                  {highlightStats.incompleteOnePlanCount} คน
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    specialFilter: 'NO_CAREER_PLAN',
-                  })
-                }
-                className="flex flex-col justify-between rounded-lg border border-orange-300 bg-[#FCDAC2] p-3 text-left transition-colors hover:border-orange-500 hover:bg-[#FACAA8] cursor-pointer"
-              >
-                <span className="text-[11px] font-bold text-orange-950">
-                  ยังไม่มีแผนพัฒนาอาชีพ
-                </span>
-                <span className="mt-1 font-mono text-xl font-bold text-orange-950 tabular-nums">
-                  {highlightStats.noCareerPlanCount} คน
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Special Data Column */}
-          <div className="rounded-xl border border-indigo-300 bg-white/95 p-3.5 space-y-2.5">
-            <p className="text-xs font-bold text-indigo-950">
-              ข้อมูลเฉพาะ / กลุ่มเปราะบางสำคัญ
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    specialFilter: 'DISABILITY_OR_DEPENDENT',
-                  })
-                }
-                className="flex flex-col justify-between rounded-lg border border-violet-300 bg-[#E0D5FD] p-2.5 text-left transition-colors hover:border-violet-500 hover:bg-[#D2C2FB] cursor-pointer"
-              >
-                <span className="text-[11px] font-bold text-violet-950">
-                  ผู้พิการ / พึ่งพิง
-                </span>
-                <span className="mt-1 font-mono text-lg font-bold text-violet-950 tabular-nums">
-                  {highlightStats.disabilityOrDependentCount} คน
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    specialFilter: 'OUT_OF_SCHOOL_YOUTH',
-                  })
-                }
-                className="flex flex-col justify-between rounded-lg border border-sky-300 bg-[#CFE6FD] p-2.5 text-left transition-colors hover:border-sky-500 hover:bg-[#BCDAFB] cursor-pointer"
-              >
-                <span className="text-[11px] font-bold text-sky-950">
-                  เยาวชนนอกระบบ
-                </span>
-                <span className="mt-1 font-mono text-lg font-bold text-sky-950 tabular-nums">
-                  {highlightStats.outOfSchoolYouthCount} คน
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    specialFilter: 'CHILDREN_OUT_OR_RISK',
-                  })
-                }
-                className="flex flex-col justify-between rounded-lg border border-pink-300 bg-[#FAD4E5] p-2.5 text-left transition-colors hover:border-pink-500 hover:bg-[#F7C0D8] cursor-pointer"
-              >
-                <span className="text-[11px] font-bold text-pink-950">
-                  บุตรหลุด/ไม่ได้เรียน
-                </span>
-                <span className="mt-1 font-mono text-lg font-bold text-pink-950 tabular-nums">
-                  {highlightStats.childOutOrRiskCount} คน
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onDrillToList({
-                    unitFilter: selectedUnit,
-                    specialFilter: 'FINANCIAL_DEFICIT',
-                  })
-                }
-                className="flex flex-col justify-between rounded-lg border border-teal-300 bg-[#CBEFE6] p-2.5 text-left transition-colors hover:border-teal-500 hover:bg-[#B8E7DB] cursor-pointer"
-              >
-                <span className="text-[11px] font-bold text-teal-950">
-                  มีหนี้/ขาดดุลการเงิน
-                </span>
-                <span className="mt-1 font-mono text-lg font-bold text-teal-950 tabular-nums">
-                  {highlightStats.financialDeficitCount} คน
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
+      )}
     </div>
   );
 };

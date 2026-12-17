@@ -121,6 +121,7 @@ export interface HouseholdReportPreset {
   nonce: number;
   unitFilter?: OperationalUnit | 'ทั้งหมด';
   typeFilter?: 'ALL' | 'LINKED_PAIR' | 'SINGLE';
+  searchText?: string;
 }
 
 export interface SurveyRecord {
@@ -141,6 +142,7 @@ export interface SurveyRecord {
   titlePrefix: 'นาย' | 'นาง' | 'นางสาว' | 'อื่นๆ';
   customTitlePrefix: string;
   fullName: string;
+  photoDataUrl?: string;
   hasNationalId: boolean;
   nationalId: string;
   govCardType: string;
@@ -792,6 +794,7 @@ export function createEmptySurvey(): SurveyRecord {
     titlePrefix: 'นาง',
     customTitlePrefix: '',
     fullName: '',
+    photoDataUrl: '',
     hasNationalId: true,
     nationalId: '',
     govCardType: '',
@@ -874,3 +877,64 @@ export function createEmptySurvey(): SurveyRecord {
     householdLinkRelation: '',
   };
 }
+
+export interface StaffDirectory {
+  mentorsByUnit: Record<OperationalUnit, string[]>;
+  surveyors: string[];
+}
+
+export function createEmptyStaffDirectory(): StaffDirectory {
+  return {
+    mentorsByUnit: {
+      'ทม.ปาดังเบซาร์': [],
+      'ทม.สะเดา': [],
+      'อบต.ปริก': [],
+      'อบต.สำนักแต้ว': [],
+    },
+    surveyors: [],
+  };
+}
+
+function sanitizeNameList(list: unknown, maxItems: number): string[] {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim().slice(0, 150);
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+    if (out.length >= maxItems) break;
+  }
+  return out.sort((a, b) => a.localeCompare(b, 'th'));
+}
+
+export function normalizeStaffDirectory(raw?: Partial<StaffDirectory> | null): StaffDirectory {
+  const empty = createEmptyStaffDirectory();
+  const rawMentors = (raw?.mentorsByUnit || {}) as Partial<Record<OperationalUnit, unknown>>;
+  OPERATIONAL_UNITS.forEach((unit) => {
+    empty.mentorsByUnit[unit] = sanitizeNameList(rawMentors[unit], 50);
+  });
+  empty.surveyors = sanitizeNameList(raw?.surveyors, 30);
+  return empty;
+}
+
+export function mergeStaffDirectories(
+  base: StaffDirectory,
+  incoming: StaffDirectory
+): StaffDirectory {
+  const merged = createEmptyStaffDirectory();
+  OPERATIONAL_UNITS.forEach((unit) => {
+    merged.mentorsByUnit[unit] = sanitizeNameList(
+      [...(base.mentorsByUnit[unit] || []), ...(incoming.mentorsByUnit[unit] || [])],
+      50
+    );
+  });
+  merged.surveyors = sanitizeNameList(
+    [...(base.surveyors || []), ...(incoming.surveyors || [])],
+    30
+  );
+  return merged;
+}
+

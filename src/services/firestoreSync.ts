@@ -20,10 +20,12 @@ import {
   ONE_PLAN_ASPECT_META,
   OnePlan7Aspects,
   OnePlanAspectItem,
+  StaffDirectory,
   SurveyRecord,
   createEmptySurvey,
   makeCareerSelectionId,
   normalizeCareerPlan,
+  normalizeStaffDirectory,
 } from '../types/survey';
 import {
   OperationType,
@@ -34,6 +36,7 @@ import {
 
 export const WORKSPACE_ID = 'sadao-oneplan-2569';
 export const SURVEYS_COLLECTION = 'surveys';
+export const WORKSPACE_SETTINGS_COLLECTION = 'workspace_settings';
 
 function clipStr(val: unknown, maxLen: number): string {
   if (typeof val !== 'string') return '';
@@ -176,6 +179,14 @@ function buildMutableSurveyFields(record: SurveyRecord, uid: string, email: stri
       ? record.syncStatus
       : 'local_only';
 
+  const rawPhoto = typeof record.photoDataUrl === 'string' ? record.photoDataUrl.trim() : '';
+  const safePhoto =
+    rawPhoto === '' ||
+    (rawPhoto.length <= 290000 &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(rawPhoto))
+      ? rawPhoto
+      : '';
+
   const base: Record<string, unknown> = {
     updatedAt: serverTimestamp(),
     updatedByUid: clipStr(uid, 128),
@@ -185,6 +196,7 @@ function buildMutableSurveyFields(record: SurveyRecord, uid: string, email: stri
     operationalUnit: validUnit,
     targetGroup: validTarget,
     fullName: clipStr(record.fullName, 150),
+    photoDataUrl: safePhoto,
     readinessLevel: validReadiness,
     vulnerabilities: clipStrArray(record.vulnerabilities, 3, 120),
     profile: {
@@ -341,6 +353,7 @@ function fromFirestoreData(id: string, data: Record<string, unknown>): SurveyRec
     ...(household as unknown as Partial<SurveyRecord>),
     ...(support as unknown as Partial<SurveyRecord>),
     id,
+    photoDataUrl: typeof data.photoDataUrl === 'string' ? data.photoDataUrl : '',
     createdAt: timestampToIso(data.createdAt),
     updatedAt: timestampToIso(data.updatedAt),
     address: {
@@ -555,3 +568,86 @@ export function mergeCloudAndLocalRecords(
 
   return { merged, localUnsyncedToPush };
 }
+
+export function subscribeStaffDirectory(
+  onData: (directory: StaffDirectory) => void,
+  onError?: (err: Error) => void
+): () => void {
+  const currentUser = auth.currentUser;
+  if (!currentUser || !currentUser.emailVerified) {
+    return () => {};
+  }
+
+  const docRef = doc(db, WORKSPACE_SETTINGS_COLLECTION, WORKSPACE_ID);
+  const path = `${WORKSPACE_SETTINGS_COLLECTION}/${WORKSPACE_ID}`;
+
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as Record<string, unknown>;
+      onData(
+        normalizeStaffDirectory({
+          mentorsByUnit: data.mentorsByUnit as StaffDirectory['mentorsByUnit'],
+          surveyors: data.surveyors as string[],
+        })
+      );
+    },
+    (error) => {
+      if (onError) {
+        try {
+          handleFirestoreError(error, OperationType.GET, path);
+        } catch (wrapped) {
+          onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      } else {
+        handleFirestoreError(error, OperationType.GET, path);
+      }
+    }
+  );
+}
+
+export async function saveStaffDirectoryInFirestore(
+  directory: StaffDirectory
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+
+  const normalized = normalizeStaffDirectory(directory);
+  const path = `${WORKSPACE_SETTINGS_COLLECTION}/${WORKSPACE_ID}`;
+  const docRef = doc(db, WORKSPACE_SETTINGS_COLLECTION, WORKSPACE_ID);
+
+  let existsInCloud = false;
+  try {
+    const snap = await getDoc(docRef);
+    existsInCloud = snap.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+
+  const mutableFields = {
+    updatedAt: serverTimestamp(),
+    updatedByUid: clipStr(user.uid, 128),
+    updatedByEmail: clipStr(user.email || '', 150),
+    mentorsByUnit: normalized.mentorsByUnit,
+    surveyors: normalized.surveyors,
+  };
+
+  if (!existsInCloud) {
+    try {
+      await setDoc(docRef, {
+        workspaceId: WORKSPACE_ID,
+        ...mutableFields,
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  } else {
+    try {
+      await updateDoc(docRef, mutableFields);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+}
+

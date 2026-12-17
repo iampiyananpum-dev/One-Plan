@@ -1,4 +1,8 @@
-import { SurveyRecord } from '../types/survey';
+import {
+  normalizeStaffDirectory,
+  StaffDirectory,
+  SurveyRecord,
+} from '../types/survey';
 
 const DB_NAME = 'oneplan_sadao_db';
 const DB_VERSION = 1;
@@ -6,6 +10,7 @@ const STORE_SURVEYS = 'surveys';
 const STORE_META = 'meta';
 const LOCAL_FALLBACK_KEY = 'oneplan_sadao_surveys_v1';
 const META_FALLBACK_KEY = 'oneplan_sadao_sheet_config_v1';
+const STAFF_FALLBACK_KEY = 'oneplan_sadao_staff_directory_v1';
 
 export interface SheetConnectionConfig {
   spreadsheetId: string;
@@ -177,28 +182,30 @@ export interface SurveyDraft {
 const DRAFTS_STORAGE_KEY = 'oneplan_sadao_survey_drafts_v1';
 const ACTIVE_DRAFT_ID_KEY = 'oneplan_sadao_active_draft_id_v1';
 
+let memoryDraftsCache: SurveyDraft[] | null = null;
+
 export function loadSurveyDraftsSync(): SurveyDraft[] {
+  if (memoryDraftsCache) return memoryDraftsCache;
   try {
     const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
+    const filtered = parsed.filter(
       (d): d is SurveyDraft =>
         Boolean(d && d.record && typeof d.record.id === 'string' && d.savedAt)
     );
+    memoryDraftsCache = filtered;
+    return filtered;
   } catch {
     return [];
   }
 }
 
 export async function loadSurveyDraftsLocal(): Promise<SurveyDraft[]> {
-  const syncDrafts = loadSurveyDraftsSync();
-  if (syncDrafts.length > 0) return syncDrafts;
-
   try {
     const db = await openDatabase();
-    return await new Promise((resolve) => {
+    const idbDrafts = await new Promise<SurveyDraft[]>((resolve) => {
       const tx = db.transaction(STORE_META, 'readonly');
       const req = tx.objectStore(STORE_META).get('survey_drafts');
       req.onsuccess = () => {
@@ -207,9 +214,15 @@ export async function loadSurveyDraftsLocal(): Promise<SurveyDraft[]> {
       };
       req.onerror = () => resolve([]);
     });
+    if (idbDrafts.length > 0) {
+      memoryDraftsCache = idbDrafts;
+      return idbDrafts;
+    }
   } catch {
-    return [];
+    // fallback to sync drafts
   }
+
+  return loadSurveyDraftsSync();
 }
 
 function persistDraftsToIDB(drafts: SurveyDraft[]): void {
@@ -225,8 +238,25 @@ function persistDraftsToIDB(drafts: SurveyDraft[]): void {
         })
     )
     .catch(() => {
-      // localStorage already persisted synchronously
+      // ignore
     });
+}
+
+function persistDraftsLocalStorageFallback(drafts: SurveyDraft[]): void {
+  try {
+    localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+  } catch {
+    try {
+      // If quota exceeded due to multiple base64 photos, strip photos from localStorage copy (full copies stay in memory & IndexedDB)
+      const lightDrafts = drafts.map((d) => ({
+        ...d,
+        record: { ...d.record, photoDataUrl: '' },
+      }));
+      localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(lightDrafts));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
 }
 
 export function upsertSurveyDraftLocal(draft: SurveyDraft): SurveyDraft[] {
@@ -236,11 +266,8 @@ export function upsertSurveyDraftLocal(draft: SurveyDraft): SurveyDraft[] {
     ...current.filter((d) => d.record.id !== draft.record.id),
   ].slice(0, 20);
 
-  try {
-    localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage quota errors
-  }
+  memoryDraftsCache = next;
+  persistDraftsLocalStorageFallback(next);
   persistDraftsToIDB(next);
   return next;
 }
@@ -248,9 +275,10 @@ export function upsertSurveyDraftLocal(draft: SurveyDraft): SurveyDraft[] {
 export function removeSurveyDraftLocal(recordId: string): SurveyDraft[] {
   const current = loadSurveyDraftsSync();
   const next = current.filter((d) => d.record.id !== recordId);
+  memoryDraftsCache = next;
   try {
     if (next.length > 0) {
-      localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(next));
+      persistDraftsLocalStorageFallback(next);
     } else {
       localStorage.removeItem(DRAFTS_STORAGE_KEY);
     }
@@ -276,6 +304,58 @@ export function setActiveDraftIdLocal(recordId: string | null): void {
     } else {
       localStorage.removeItem(ACTIVE_DRAFT_ID_KEY);
     }
+  } catch {
+    // ignore
+  }
+}
+
+export function loadStaffDirectorySync(): StaffDirectory {
+  try {
+    const raw = localStorage.getItem(STAFF_FALLBACK_KEY);
+    return normalizeStaffDirectory(raw ? (JSON.parse(raw) as Partial<StaffDirectory>) : null);
+  } catch {
+    return normalizeStaffDirectory(null);
+  }
+}
+
+export async function loadStaffDirectoryLocal(): Promise<StaffDirectory> {
+  const syncVal = loadStaffDirectorySync();
+  try {
+    const db = await openDatabase();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_META, 'readonly');
+      const req = tx.objectStore(STORE_META).get('staff_directory');
+      req.onsuccess = () => {
+        if (req.result?.value) {
+          resolve(normalizeStaffDirectory(req.result.value as Partial<StaffDirectory>));
+        } else {
+          resolve(syncVal);
+        }
+      };
+      req.onerror = () => resolve(syncVal);
+    });
+  } catch {
+    return syncVal;
+  }
+}
+
+export async function saveStaffDirectoryLocal(directory: StaffDirectory): Promise<void> {
+  const normalized = normalizeStaffDirectory(directory);
+  try {
+    localStorage.setItem(STAFF_FALLBACK_KEY, JSON.stringify(normalized));
+  } catch {
+    // ignore
+  }
+
+  try {
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_META, 'readwrite');
+      const store = tx.objectStore(STORE_META);
+      store.put({ key: 'staff_directory', value: normalized });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
   } catch {
     // ignore
   }

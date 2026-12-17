@@ -1,12 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Briefcase,
   CheckCircle2,
+  CheckSquare,
+  ClipboardList,
   Cloud,
   CloudOff,
   Download,
   FileCheck2,
   FileSpreadsheet,
+  Home,
   LogOut,
   Plus,
   RefreshCw,
@@ -21,7 +25,10 @@ import {
   CareerPlanPreset,
   createEmptySurvey,
   HouseholdReportPreset,
+  mergeStaffDirectories,
+  normalizeStaffDirectory,
   OperationalUnit,
+  StaffDirectory,
   SurveyListPreset,
   SurveyRecord,
 } from './types/survey';
@@ -31,11 +38,14 @@ import {
   getActiveDraftIdLocal,
   loadAllSurveysLocal,
   loadSheetConfigLocal,
+  loadStaffDirectoryLocal,
+  loadStaffDirectorySync,
   loadSurveyDraftsLocal,
   loadSurveyDraftsSync,
   removeSurveyDraftLocal,
   saveAllSurveysLocal,
   saveSheetConfigLocal,
+  saveStaffDirectoryLocal,
   setActiveDraftIdLocal,
   SheetConnectionConfig,
   DraftSource,
@@ -52,7 +62,9 @@ import {
 import {
   hardDeleteSurveyInFirestore,
   mergeCloudAndLocalRecords,
+  saveStaffDirectoryInFirestore,
   subscribeSharedSurveys,
+  subscribeStaffDirectory,
   updateSheetSyncStatusInFirestore,
   upsertSurveyInFirestore,
 } from './services/firestoreSync';
@@ -65,7 +77,7 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { DashboardView } from './components/DashboardView';
 import { SurveyListView } from './components/SurveyListView';
-import { SurveyForm } from './components/SurveyForm';
+import { FormSectionTabId, SurveyForm } from './components/SurveyForm';
 import { OnePlanReportView } from './components/OnePlanReportView';
 import { CareerPlanView } from './components/CareerPlanView';
 import { HouseholdReportView } from './components/HouseholdReportView';
@@ -106,9 +118,13 @@ export default function App() {
   }>({ open: false });
 
   const [editingRecord, setEditingRecord] = useState<SurveyRecord | null>(null);
+  const [formInitialTab, setFormInitialTab] = useState<FormSectionTabId>('general');
   const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [drafts, setDrafts] = useState<SurveyDraft[]>(() => loadSurveyDraftsSync());
   const [restoredDraftAt, setRestoredDraftAt] = useState<string | null>(null);
+  const [staffDirectory, setStaffDirectory] = useState<StaffDirectory>(() =>
+    loadStaffDirectorySync()
+  );
 
   // Google Auth, Shared Firestore & Sheets state
   const [authReady, setAuthReady] = useState(false);
@@ -127,6 +143,8 @@ export default function App() {
 
   const recordsRef = useRef<SurveyRecord[]>(records);
   recordsRef.current = records;
+  const staffDirectoryRef = useRef<StaffDirectory>(staffDirectory);
+  staffDirectoryRef.current = staffDirectory;
   const isPushingCloudRef = useRef(false);
   const isSyncingRef = useRef(false);
   const autoSyncPausedRef = useRef(false);
@@ -154,11 +172,13 @@ export default function App() {
       loadAllSurveysLocal(),
       loadSheetConfigLocal(),
       loadSurveyDraftsLocal(),
+      loadStaffDirectoryLocal(),
     ])
-      .then(([loadedRecords, loadedConfig, loadedDrafts]) => {
+      .then(([loadedRecords, loadedConfig, loadedDrafts, loadedStaffDir]) => {
         setRecords(loadedRecords);
         setSheetConfig(loadedConfig);
         setDrafts(loadedDrafts);
+        setStaffDirectory((prev) => mergeStaffDirectories(prev, loadedStaffDir));
 
         const activeId = getActiveDraftIdLocal();
         if (activeId) {
@@ -226,8 +246,38 @@ export default function App() {
       }
     );
 
-    return () => unsubscribe();
+    const unsubStaff = subscribeStaffDirectory(
+      (cloudDir) => {
+        setStaffDirectory(cloudDir);
+        void saveStaffDirectoryLocal(cloudDir);
+      },
+      (err) => {
+        console.warn('Staff directory sync warning:', err);
+      }
+    );
+
+    return () => {
+      unsubscribe();
+      unsubStaff();
+    };
   }, [authReady, user?.uid, user?.emailVerified, loadingLocal]);
+
+  const handleUpdateStaffDirectory = useCallback(
+    async (updater: (prev: StaffDirectory) => StaffDirectory) => {
+      const next = normalizeStaffDirectory(updater(staffDirectoryRef.current));
+      staffDirectoryRef.current = next;
+      setStaffDirectory(next);
+      await saveStaffDirectoryLocal(next);
+      if (isOnline && user && user.emailVerified) {
+        try {
+          await saveStaffDirectoryInFirestore(next);
+        } catch (err) {
+          console.warn('Firestore staff directory save error:', err);
+        }
+      }
+    },
+    [isOnline, user]
+  );
 
   // Flush any offline-created/edited records to Firestore outside onSnapshot
   useEffect(() => {
@@ -514,6 +564,29 @@ export default function App() {
     setRestoredDraftAt(null);
     setEditingRecord(null);
     setActiveTab('list');
+
+    const mentorToRemember = recordToSave.mentorName.trim();
+    const surveyorToRemember = recordToSave.surveyedBy.trim();
+    const currentDir = staffDirectoryRef.current;
+    const unitMentors = currentDir.mentorsByUnit[recordToSave.operationalUnit] || [];
+    const needsMentorSave =
+      Boolean(mentorToRemember) && !unitMentors.includes(mentorToRemember);
+    const needsSurveyorSave =
+      Boolean(surveyorToRemember) && !currentDir.surveyors.includes(surveyorToRemember);
+
+    if (needsMentorSave || needsSurveyorSave) {
+      void handleUpdateStaffDirectory((prev) => ({
+        mentorsByUnit: {
+          ...prev.mentorsByUnit,
+          [recordToSave.operationalUnit]: needsMentorSave
+            ? [...(prev.mentorsByUnit[recordToSave.operationalUnit] || []), mentorToRemember]
+            : prev.mentorsByUnit[recordToSave.operationalUnit] || [],
+        },
+        surveyors: needsSurveyorSave
+          ? [...prev.surveyors, surveyorToRemember]
+          : prev.surveyors,
+      }));
+    }
 
     if (isOnline && user && user.emailVerified) {
       try {
@@ -829,13 +902,17 @@ export default function App() {
   const startNewSurvey = () => {
     const fresh = createEmptySurvey();
     setEditingRecord(fresh);
+    setFormInitialTab('general');
     setIsEditingExisting(false);
     setRestoredDraftAt(null);
     setActiveDraftIdLocal(fresh.id);
     setActiveTab('form');
   };
 
-  const startEditSurvey = (record: SurveyRecord) => {
+  const startEditSurvey = (
+    record: SurveyRecord,
+    initialTab: FormSectionTabId = 'general'
+  ) => {
     const existingDraft = drafts.find((d) => d.record.id === record.id);
     if (existingDraft) {
       setEditingRecord(existingDraft.record);
@@ -846,6 +923,7 @@ export default function App() {
       setIsEditingExisting(true);
       setRestoredDraftAt(null);
     }
+    setFormInitialTab(initialTab);
     setActiveDraftIdLocal(record.id);
     setActiveTab('form');
   };
@@ -859,6 +937,7 @@ export default function App() {
       return;
     }
     setEditingRecord(draft.record);
+    setFormInitialTab('general');
     setIsEditingExisting(draft.isEditingExisting);
     setRestoredDraftAt(draft.savedAt);
     setActiveDraftIdLocal(draft.record.id);
@@ -892,94 +971,77 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#C8E4DF] via-[#D8D3EE] to-[#C6DCF5] print:bg-none print:bg-white text-slate-950">
-      {/* Primary Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
-      <header className="border-b-2 border-teal-300 bg-[#F2FAF8]/95 backdrop-blur-xs no-print">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+    <div className="min-h-screen bg-[#F4F7F3] print:bg-none print:bg-white text-slate-900 flex flex-col">
+      {/* Primary Top Bar Contract: EEF Brand — Clean Actions */}
+      <header className="sticky top-0 z-30 border-b border-[#DCE7DD] bg-[#FBFDF9]/95 backdrop-blur-xs no-print">
+        <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
           <button
             type="button"
             onClick={() => navigateToTab('dashboard')}
-            className="text-left text-lg font-bold tracking-tight text-teal-800 whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 cursor-pointer"
           >
-            OnePlan สะเดา
+            {/* EEF Botanical Leaf-Loop Emblem */}
+            <svg
+              viewBox="0 0 44 28"
+              className="h-7 w-11 shrink-0"
+              aria-hidden="true"
+            >
+              <path
+                d="M11 22C6 22 3 18 3 13C3 8 8 5 13 8C17 10.5 19 16 22 20C25 16 27 10.5 31 8C36 5 41 8 41 13C41 18 38 22 33 22C28 22 25 18 22 14C19 18 16 22 11 22Z"
+                fill="none"
+                stroke="#2E8B57"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M15 7C17 3.5 21 2.5 22 6C23 2.5 27 3.5 29 7"
+                fill="none"
+                stroke="#4CA873"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="text-xl font-bold tracking-tight text-[#1E6B4B]">
+              กสศ.
+            </span>
+            <span
+              className="hidden h-5 w-px bg-[#CBDACF] sm:inline-block"
+              aria-hidden="true"
+            />
+            <span className="hidden text-xs font-medium leading-tight text-slate-600 sm:inline-block">
+              โอกาสทางการศึกษาเพื่อความเสมอภาค ·{' '}
+              <strong className="font-semibold text-[#18533B]">
+                หน่วยจัดการเรียนรู้ มูลนิธิชุมชนสงขลา
+              </strong>
+            </span>
           </button>
 
-          <nav className="hidden items-center gap-5 text-sm font-medium text-slate-600 md:flex">
-            <button
-              type="button"
-              onClick={() => navigateToTab('dashboard')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                activeTab === 'dashboard'
-                  ? 'border-b-2 border-teal-500 font-semibold text-teal-800'
-                  : 'hover:text-teal-800'
-              }`}
-            >
-              แดชบอร์ด
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('list')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                activeTab === 'list'
-                  ? 'border-b-2 border-sky-500 font-semibold text-sky-800'
-                  : 'hover:text-sky-800'
-              }`}
-            >
-              แบบสำรวจ ({activeRecords.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('households')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                activeTab === 'households'
-                  ? 'border-b-2 border-indigo-500 font-semibold text-indigo-800'
-                  : 'hover:text-indigo-800'
-              }`}
-            >
-              รายงานครัวเรือน
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('oneplan')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                activeTab === 'oneplan'
-                  ? 'border-b-2 border-emerald-500 font-semibold text-emerald-800'
-                  : 'hover:text-emerald-800'
-              }`}
-            >
-              One Plan 7 ด้าน
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('careerplan')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                activeTab === 'careerplan'
-                  ? 'border-b-2 border-violet-500 font-semibold text-violet-800'
-                  : 'hover:text-violet-800'
-              }`}
-            >
-              แผนพัฒนาอาชีพ
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('anomalies')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                activeTab === 'anomalies'
-                  ? 'border-b-2 border-amber-500 font-semibold text-amber-800'
-                  : anomalies.length > 0
-                    ? 'font-semibold text-amber-700 hover:text-amber-900'
-                    : 'hover:text-amber-800'
-              }`}
-            >
-              แจ้งเตือน ({anomalies.length})
-            </button>
-          </nav>
+          <div className="flex items-center gap-2.5 shrink-0">
+            {anomalies.length > 0 && (
+              <button
+                type="button"
+                onClick={() => navigateToTab('anomalies')}
+                title="เปิดดูรายการแจ้งเตือนข้อมูล"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-[#FEF3DC] px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-[#FDE6BC] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                <span className="hidden sm:inline">แจ้งเตือน</span>
+                <span className="font-mono tabular-nums">{anomalies.length}</span>
+              </button>
+            )}
 
-          <div className="shrink-0">
+            {user?.email && (
+              <span className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-[#D4E2D6] bg-white px-3 py-1.5 text-xs font-medium text-slate-700 whitespace-nowrap">
+                <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                {user.email}
+              </span>
+            )}
+
             <button
               type="button"
               onClick={startNewSurvey}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B6B4F] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#14533C] whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
               <Plus className="h-4 w-4" />
               บันทึกสำรวจ
@@ -987,219 +1049,284 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile navigation row */}
-        <div className="flex items-center gap-4 overflow-x-auto border-t border-teal-100/70 px-4 py-2 text-xs font-medium text-slate-600 md:hidden">
-          <button
-            type="button"
-            onClick={() => navigateToTab('dashboard')}
-            className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'dashboard' ? 'font-bold text-teal-800' : ''
-            }`}
-          >
-            แดชบอร์ด
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToTab('list')}
-            className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'list' ? 'font-bold text-sky-800' : ''
-            }`}
-          >
-            แบบสำรวจ ({activeRecords.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToTab('households')}
-            className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'households' ? 'font-bold text-indigo-800' : ''
-            }`}
-          >
-            รายงานครัวเรือน
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToTab('oneplan')}
-            className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'oneplan' ? 'font-bold text-emerald-800' : ''
-            }`}
-          >
-            One Plan 7 ด้าน
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToTab('careerplan')}
-            className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'careerplan' ? 'font-bold text-violet-800' : ''
-            }`}
-          >
-            แผนพัฒนาอาชีพ
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToTab('anomalies')}
-            className={`whitespace-nowrap shrink-0 ${
-              activeTab === 'anomalies'
-                ? 'font-bold text-amber-800'
-                : anomalies.length > 0
-                  ? 'font-semibold text-amber-700'
-                  : ''
-            }`}
-          >
-            แจ้งเตือน ({anomalies.length})
-          </button>
+        {/* Mobile & Tablet Horizontal Navigation Row */}
+        <div className="flex items-center gap-3 overflow-x-auto border-t border-[#E3ECE4] px-4 py-2 text-xs font-medium text-slate-600 lg:hidden">
+          {[
+            { id: 'dashboard' as const, label: 'หน้าหลัก' },
+            { id: 'list' as const, label: `แบบสำรวจ (${activeRecords.length})` },
+            { id: 'households' as const, label: 'รายงานครัวเรือน' },
+            { id: 'oneplan' as const, label: 'One Plan 7 ด้าน' },
+            { id: 'careerplan' as const, label: 'แผนพัฒนาอาชีพ' },
+            { id: 'anomalies' as const, label: `แจ้งเตือน (${anomalies.length})` },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateToTab(item.id)}
+              className={`whitespace-nowrap shrink-0 rounded-md px-2.5 py-1 transition-colors ${
+                activeTab === item.id
+                  ? 'bg-[#D7ECE0] font-bold text-[#14533B]'
+                  : 'hover:bg-[#EDF5EF]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       </header>
 
-      {/* Secondary Workspace Toolbar: Connectivity, Google Sheets Sync & PWA Install */}
-      <div className="border-b border-indigo-200 bg-gradient-to-r from-[#D5EFE8] via-[#E3DBF5] to-[#D4E6FA] no-print">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs sm:px-6">
-          <div className="flex flex-wrap items-center gap-3">
-            {isOnline ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
-                <Wifi className="h-3.5 w-3.5 text-emerald-600" />
-                ออนไลน์
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800">
-                <WifiOff className="h-3.5 w-3.5 text-amber-600" />
-                โหมดออฟไลน์ — บันทึกในเครื่องอัตโนมัติ
-              </span>
-            )}
-
-            <span className="text-slate-300" aria-hidden="true">
-              |
-            </span>
-
-            {user ? (
-              <span className="inline-flex items-center gap-1.5 text-slate-700">
-                <Cloud
-                  className={`h-3.5 w-3.5 ${
-                    cloudSynced ? 'text-sky-600' : 'text-amber-600'
+      <div className="flex flex-1 min-h-0">
+        {/* Desktop Botanical Sidebar Navigation (matches EEF reference layout) */}
+        <aside className="hidden lg:flex w-56 shrink-0 flex-col justify-between border-r border-[#DCE7DD] bg-[#FBFDF9] px-3 py-4 no-print">
+          <nav className="space-y-1" aria-label="เมนูหลัก">
+            {[
+              {
+                id: 'dashboard' as const,
+                label: 'หน้าหลัก',
+                icon: Home,
+              },
+              {
+                id: 'list' as const,
+                label: `ข้อมูลแบบสำรวจ (${activeRecords.length})`,
+                icon: ClipboardList,
+              },
+              {
+                id: 'households' as const,
+                label: 'รายงานครัวเรือน',
+                icon: Users,
+              },
+              {
+                id: 'oneplan' as const,
+                label: 'แผน One Plan 7 ด้าน',
+                icon: CheckSquare,
+              },
+              {
+                id: 'careerplan' as const,
+                label: 'แผนพัฒนาอาชีพ',
+                icon: Briefcase,
+              },
+              {
+                id: 'anomalies' as const,
+                label: `แจ้งเตือนข้อมูล (${anomalies.length})`,
+                icon: AlertTriangle,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateToTab(item.id)}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'bg-[#D7ECE0] font-bold text-[#14533B]'
+                      : 'font-medium text-slate-700 hover:bg-[#EDF5EF] hover:text-[#14533B]'
                   }`}
-                />
-                <span>
-                  {cloudSynced
-                    ? 'ฐานข้อมูลกลางเรียลไทม์ (ซิงค์ทุกเครื่องอัตโนมัติ)'
-                    : 'กำลังเชื่อมต่อฐานข้อมูลกลาง...'}
-                </span>
-                {user.email && (
-                  <span className="text-slate-500">· {user.email}</span>
-                )}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-amber-800">
-                <Users className="h-3.5 w-3.5" />
-                เข้าสู่ระบบด้วย Google เพื่อซิงค์และแก้ไขข้อมูลร่วมกันทุกเครื่อง
-              </span>
-            )}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      isActive ? 'text-[#1B6B4F]' : 'text-slate-500'
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
 
-            <span className="text-slate-300" aria-hidden="true">
-              |
-            </span>
-
-            {sheetConfig ? (
-              <span className="inline-flex items-center gap-1.5 text-slate-700">
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                <span>ชีต: {sheetConfig.spreadsheetTitle}</span>
-                {pendingRecords.length > 0 ? (
-                  <span className="font-semibold text-amber-800 tabular-nums">
-                    · รอซิงค์ {pendingRecords.length} รายการ
-                  </span>
-                ) : (
-                  <span className="text-emerald-700">· ข้อมูลล่าสุดตรงกัน</span>
-                )}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <CloudOff className="h-3.5 w-3.5 text-slate-400" />
-                ยังไม่ได้เชื่อมต่อ Google Sheets
-              </span>
-            )}
-
-            {syncNotice && (
-              <span className="inline-flex items-center gap-1 font-medium text-teal-800">
-                <CheckCircle2 className="h-3.5 w-3.5 text-teal-600" />
-                {syncNotice}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {!isInstalled && isInstallable && (
-              <button
-                type="button"
-                onClick={install}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-[#F1EEFF] px-3 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 text-indigo-600" />
-                ติดตั้งแอปใช้งานออฟไลน์
-              </button>
-            )}
-
-            {!isInstalled && !isInstallable && isIOS && (
-              <button
-                type="button"
-                onClick={() => setShowIOSGuide(true)}
-                className="rounded-lg border border-indigo-200 bg-[#F1EEFF] px-3 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap cursor-pointer"
-              >
-                วิธีติดตั้งบน iOS
-              </button>
-            )}
-
-            {!user && authReady && isOnline && (
-              <GoogleSignInButton
-                onClick={handleSignInWorkspace}
-                label="เข้าสู่ระบบซิงค์ทุกเครื่อง"
-              />
-            )}
-
-            {!hasToken && isOnline && (
-              <GoogleSignInButton
-                onClick={handleSignIn}
-                label="เชื่อมต่อ Google Sheets"
-              />
-            )}
-
-            {hasToken && sheetConfig && isOnline && (
-              <button
-                type="button"
-                disabled={isSyncing}
-                onClick={handleRequestSyncNow}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-[#E6F8F4] px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 text-teal-700 ${isSyncing ? 'animate-spin' : ''}`}
-                />
-                {isSyncing ? 'กำลังซิงค์...' : 'ซิงค์ Google Sheet'}
-              </button>
-            )}
+            <div className="my-3 border-t border-[#E3ECE4]" />
 
             <button
               type="button"
               onClick={() => setSheetsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#EBFAF0] px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap cursor-pointer"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-[#EDF5EF] hover:text-[#14533B] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
-              ตั้งค่า Google Sheet
+              <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-700" />
+              <span className="truncate">ซิงค์ Google Sheet</span>
             </button>
+          </nav>
 
-            {user && (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                title="ออกจากระบบบัญชี Google"
-                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-[#FFF2F4] px-2.5 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100 whitespace-nowrap cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                ออก
-              </button>
-            )}
+          {/* Subtle Botanical Sidebar Footer */}
+          <div className="mt-6 rounded-xl border border-[#DCE7DD] bg-[#F3F8F3] p-3.5 text-center">
+            <svg
+              viewBox="0 0 80 32"
+              className="mx-auto h-7 w-16 text-[#3E8E63]"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 24C22 10 38 14 40 24C42 14 58 10 68 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+              <path
+                d="M28 16C26 9 32 5 38 10C34 14 31 15 28 16Z"
+                fill="#A8D5BA"
+              />
+              <path
+                d="M52 16C54 9 48 5 42 10C46 14 49 15 52 16Z"
+                fill="#7EC199"
+              />
+            </svg>
+            <p className="mt-1.5 text-xs font-semibold text-[#1E6B4B]">
+              เรียนรู้ เติบโต ไปด้วยกัน
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-600">
+              มูลนิธิชุมชนสงขลา · อ.สะเดา
+            </p>
           </div>
-        </div>
-      </div>
+        </aside>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 print:max-w-none print:p-0">
+        {/* Right Content Column */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Secondary Workspace Toolbar: Connectivity, Google Sheets Sync & PWA Install */}
+          <div className="border-b border-[#DCE7DD] bg-[#EDF5EE]/80 no-print">
+            <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6">
+              <div className="flex flex-wrap items-center gap-3">
+                {isOnline ? (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
+                    <Wifi className="h-3.5 w-3.5 text-emerald-600" />
+                    ออนไลน์
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800">
+                    <WifiOff className="h-3.5 w-3.5 text-amber-600" />
+                    โหมดออฟไลน์ — บันทึกในเครื่องอัตโนมัติ
+                  </span>
+                )}
+
+                <span className="text-slate-300" aria-hidden="true">
+                  |
+                </span>
+
+                {user ? (
+                  <span className="inline-flex items-center gap-1.5 text-slate-700">
+                    <Cloud
+                      className={`h-3.5 w-3.5 ${
+                        cloudSynced ? 'text-emerald-700' : 'text-amber-600'
+                      }`}
+                    />
+                    <span>
+                      {cloudSynced
+                        ? 'ฐานข้อมูลกลางเรียลไทม์ (ซิงค์ทุกเครื่องอัตโนมัติ)'
+                        : 'กำลังเชื่อมต่อฐานข้อมูลกลาง...'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-amber-800">
+                    <Users className="h-3.5 w-3.5" />
+                    เข้าสู่ระบบด้วย Google เพื่อซิงค์และแก้ไขข้อมูลร่วมกันทุกเครื่อง
+                  </span>
+                )}
+
+                <span className="text-slate-300" aria-hidden="true">
+                  |
+                </span>
+
+                {sheetConfig ? (
+                  <span className="inline-flex items-center gap-1.5 text-slate-700">
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                    <span>ชีต: {sheetConfig.spreadsheetTitle}</span>
+                    {pendingRecords.length > 0 ? (
+                      <span className="font-semibold text-amber-800 tabular-nums">
+                        · รอซิงค์ {pendingRecords.length} รายการ
+                      </span>
+                    ) : (
+                      <span className="text-emerald-800">· ข้อมูลล่าสุดตรงกัน</span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-slate-600">
+                    <CloudOff className="h-3.5 w-3.5 text-slate-400" />
+                    ยังไม่ได้เชื่อมต่อ Google Sheets
+                  </span>
+                )}
+
+                {syncNotice && (
+                  <span className="inline-flex items-center gap-1 font-medium text-[#185A40]">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                    {syncNotice}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!isInstalled && isInstallable && (
+                  <button
+                    type="button"
+                    onClick={install}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#18533B] hover:bg-[#E7F3EA] whitespace-nowrap cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#1B6B4F]" />
+                    ติดตั้งแอปใช้งานออฟไลน์
+                  </button>
+                )}
+
+                {!isInstalled && !isInstallable && isIOS && (
+                  <button
+                    type="button"
+                    onClick={() => setShowIOSGuide(true)}
+                    className="rounded-lg border border-[#C6DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#18533B] hover:bg-[#E7F3EA] whitespace-nowrap cursor-pointer"
+                  >
+                    วิธีติดตั้งบน iOS
+                  </button>
+                )}
+
+                {!user && authReady && isOnline && (
+                  <GoogleSignInButton
+                    onClick={handleSignInWorkspace}
+                    label="เข้าสู่ระบบซิงค์ทุกเครื่อง"
+                  />
+                )}
+
+                {!hasToken && isOnline && (
+                  <GoogleSignInButton
+                    onClick={handleSignIn}
+                    label="เชื่อมต่อ Google Sheets"
+                  />
+                )}
+
+                {hasToken && sheetConfig && isOnline && (
+                  <button
+                    type="button"
+                    disabled={isSyncing}
+                    onClick={handleRequestSyncNow}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#BCE0C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#18533B] hover:bg-[#E1F3E7] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 text-[#1B6B4F] ${isSyncing ? 'animate-spin' : ''}`}
+                    />
+                    {isSyncing ? 'กำลังซิงค์...' : 'ซิงค์ Google Sheet'}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSheetsModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#18533B] hover:bg-[#E7F3EA] whitespace-nowrap cursor-pointer lg:hidden"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                  ตั้งค่า Google Sheet
+                </button>
+
+                {user && (
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    title="ออกจากระบบบัญชี Google"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-50 whitespace-nowrap cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    ออก
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content */}
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-3 sm:px-5 lg:py-4 print:max-w-none print:p-0">
         {/* Shared Cross-Device Sign-In Prompt */}
         {authReady && !user && isOnline && activeTab !== 'form' && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-300 bg-[#D6EAFE] px-4 py-3.5 shadow-xs no-print">
@@ -1381,6 +1508,15 @@ export default function App() {
             records={records}
             drillPreset={householdDrillPreset}
             onEditRecord={startEditSurvey}
+            onOpenOnePlan={(rec) => {
+              setOnePlanSelectedId(rec.id);
+              navigateToTab('oneplan');
+            }}
+            onOpenCareerPlan={(rec) => {
+              setCareerDrillPreset(null);
+              setCareerPlanSelectedId(rec.id);
+              navigateToTab('careerplan');
+            }}
             onOpenLinkModal={(learnerId) =>
               setLinkModalState({ open: true, learnerId })
             }
@@ -1391,6 +1527,19 @@ export default function App() {
             records={records}
             initialSelectedRecordId={onePlanSelectedId}
             onEditRecord={startEditSurvey}
+            onOpenCareerPlan={(rec) => {
+              setCareerDrillPreset(null);
+              setCareerPlanSelectedId(rec.id);
+              navigateToTab('careerplan');
+            }}
+            onOpenHousehold={(rec) => {
+              const nonce = (presetNonceRef.current += 1);
+              setHouseholdDrillPreset({
+                nonce,
+                searchText: rec.fullName.trim() || rec.phone.trim(),
+              });
+              navigateToTab('households');
+            }}
             onExportExcel={(filtered) =>
               exportSurveysToExcel(filtered, 'รายงาน_OnePlan_7ด้าน_อ.สะเดา')
             }
@@ -1434,6 +1583,19 @@ export default function App() {
               });
             }}
             onSaveCareerPlan={handleSaveCareerPlan}
+            onEditRecord={startEditSurvey}
+            onOpenOnePlan={(rec) => {
+              setOnePlanSelectedId(rec.id);
+              navigateToTab('oneplan');
+            }}
+            onOpenHousehold={(rec) => {
+              const nonce = (presetNonceRef.current += 1);
+              setHouseholdDrillPreset({
+                nonce,
+                searchText: rec.fullName.trim() || rec.phone.trim(),
+              });
+              navigateToTab('households');
+            }}
             onExportExcel={(filtered) =>
               exportSurveysToExcel(filtered, 'แผนพัฒนาอาชีพ_ธุรกิจ_อ.สะเดา')
             }
@@ -1448,14 +1610,55 @@ export default function App() {
           <SurveyForm
             key={editingRecord.id}
             initialRecord={editingRecord}
+            initialSectionTab={formInitialTab}
             allRecords={records}
+            staffDirectory={staffDirectory}
+            onUpdateStaffDirectory={handleUpdateStaffDirectory}
             isEditing={isEditingExisting}
+            canOpenExternalReports={records.some(
+              (r) => !r.deleted && r.id === editingRecord.id
+            )}
             restoredFromDraftAt={restoredDraftAt}
             onAutoSaveDraft={(rec) => saveDraftRecord(rec, isEditingExisting)}
             onManualSaveDraft={(rec) => {
               const savedAt = saveDraftRecord(rec, isEditingExisting);
               setSyncNotice('บันทึกร่างแบบสำรวจลงเครื่องแล้ว');
               return savedAt;
+            }}
+            onOpenOnePlanView={(rec, hasChanges) => {
+              if (hasChanges) {
+                saveDraftRecord(rec, isEditingExisting);
+                setSyncNotice('บันทึกร่างที่แก้ไขค้างไว้ในเครื่องแล้ว');
+              }
+              setRestoredDraftAt(null);
+              setEditingRecord(null);
+              setOnePlanSelectedId(rec.id);
+              navigateToTab('oneplan');
+            }}
+            onOpenCareerPlanView={(rec, hasChanges) => {
+              if (hasChanges) {
+                saveDraftRecord(rec, isEditingExisting);
+                setSyncNotice('บันทึกร่างที่แก้ไขค้างไว้ในเครื่องแล้ว');
+              }
+              setRestoredDraftAt(null);
+              setEditingRecord(null);
+              setCareerDrillPreset(null);
+              setCareerPlanSelectedId(rec.id);
+              navigateToTab('careerplan');
+            }}
+            onOpenHouseholdView={(rec, hasChanges) => {
+              if (hasChanges) {
+                saveDraftRecord(rec, isEditingExisting);
+                setSyncNotice('บันทึกร่างที่แก้ไขค้างไว้ในเครื่องแล้ว');
+              }
+              setRestoredDraftAt(null);
+              setEditingRecord(null);
+              const nonce = (presetNonceRef.current += 1);
+              setHouseholdDrillPreset({
+                nonce,
+                searchText: rec.fullName.trim() || rec.phone.trim(),
+              });
+              navigateToTab('households');
             }}
             onPauseAndBack={(rec, hasChanges) => {
               if (hasChanges) {
@@ -1496,7 +1699,9 @@ export default function App() {
             onSave={handleSaveSurvey}
           />
         ) : null}
-      </main>
+          </main>
+        </div>
+      </div>
 
       {/* Modals */}
       <HouseholdLinkModal
