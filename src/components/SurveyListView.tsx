@@ -16,6 +16,7 @@ import {
 import {
   OCCUPATION_CATEGORIES,
   OPERATIONAL_UNITS,
+  OccupationCategory,
   OperationalUnit,
   READINESS_LEVELS,
   ReadinessLevel,
@@ -65,6 +66,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
   const [readinessFilter, setReadinessFilter] = useState<ReadinessLevel | 'ทั้งหมด'>('ทั้งหมด');
   const [vulnFilter, setVulnFilter] = useState<string>('ทั้งหมด');
   const [occFilter, setOccFilter] = useState<string>('ทั้งหมด');
+  const [mainOccFilter, setMainOccFilter] = useState<OccupationCategory | 'ทั้งหมด'>('ทั้งหมด');
   const [genderFilter, setGenderFilter] = useState<'ทั้งหมด' | 'ชาย' | 'หญิง' | 'ไม่ระบุ'>('ทั้งหมด');
   const [ageGroupFilter, setAgeGroupFilter] = useState<'ทั้งหมด' | '15-24' | '25-59' | '60+'>('ทั้งหมด');
   const [specialFilter, setSpecialFilter] = useState<SpecialDataFilter>(
@@ -82,6 +84,7 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
     setReadinessFilter(drillPreset.readinessFilter ?? 'ทั้งหมด');
     setVulnFilter(drillPreset.vulnFilter ?? 'ทั้งหมด');
     setOccFilter(drillPreset.occFilter ?? 'ทั้งหมด');
+    setMainOccFilter(drillPreset.mainOccFilter ?? 'ทั้งหมด');
     setGenderFilter(drillPreset.genderFilter ?? 'ทั้งหมด');
     setAgeGroupFilter(drillPreset.ageGroupFilter ?? 'ทั้งหมด');
     setSpecialFilter(drillPreset.specialFilter ?? 'ALL');
@@ -118,6 +121,12 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
           r.interestedOccupationCategory !== occFilter
         )
           return false;
+        if (mainOccFilter !== 'ทั้งหมด') {
+          const effMain = r.hasMainOccupation
+            ? r.mainOccupationCategory || 'อื่นๆ'
+            : 'อื่นๆ';
+          if (effMain !== mainOccFilter) return false;
+        }
         if (genderFilter !== 'ทั้งหมด' && r.gender !== genderFilter)
           return false;
         if (ageGroupFilter !== 'ทั้งหมด') {
@@ -373,6 +382,23 @@ export const SurveyListView: React.FC<SurveyListViewProps> = ({
               <option value="15-24">ช่วงอายุ: 15-24 ปี (วัยรุ่น)</option>
               <option value="25-59">ช่วงอายุ: 25-59 ปี (ผู้ใหญ่)</option>
               <option value="60+">ช่วงอายุ: 60 ปีขึ้นไป (ผู้สูงอายุ)</option>
+            </select>
+
+            <select
+              value={mainOccFilter}
+              onChange={(e) =>
+                setMainOccFilter(
+                  e.target.value as OccupationCategory | 'ทั้งหมด'
+                )
+              }
+              className="rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
+            >
+              <option value="ทั้งหมด">อาชีพหลัก: ทั้งหมด</option>
+              {OCCUPATION_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  อาชีพหลัก: {c}
+                </option>
+              ))}
             </select>
 
             <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-400 bg-[#FCE5B5] px-3 py-1.5 text-xs font-bold text-amber-950">

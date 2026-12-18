@@ -15,6 +15,7 @@ import {
   Plus,
   RefreshCw,
   Trash2,
+  TrendingUp,
   Users,
   Wifi,
   WifiOff,
@@ -86,9 +87,11 @@ import { AnomalyPanel } from './components/AnomalyPanel';
 import { GoogleSheetsModal } from './components/GoogleSheetsModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { OccupationIncomeDashboard } from './components/OccupationIncomeDashboard';
 
 type ActiveTab =
   | 'dashboard'
+  | 'career-dashboard'
   | 'list'
   | 'households'
   | 'oneplan'
@@ -1053,6 +1056,7 @@ export default function App() {
         <div className="flex items-center gap-3 overflow-x-auto border-t border-[#E3ECE4] px-4 py-2 text-xs font-medium text-slate-600 lg:hidden">
           {[
             { id: 'dashboard' as const, label: 'หน้าหลัก' },
+            { id: 'career-dashboard' as const, label: 'ข้อมูลอาชีพและรายได้' },
             { id: 'list' as const, label: `แบบสำรวจ (${activeRecords.length})` },
             { id: 'households' as const, label: 'รายงานครัวเรือน' },
             { id: 'oneplan' as const, label: 'One Plan 7 ด้าน' },
@@ -1084,6 +1088,11 @@ export default function App() {
                 id: 'dashboard' as const,
                 label: 'หน้าหลัก',
                 icon: Home,
+              },
+              {
+                id: 'career-dashboard' as const,
+                label: 'ข้อมูลอาชีพและรายได้',
+                icon: TrendingUp,
               },
               {
                 id: 'list' as const,
@@ -1464,6 +1473,7 @@ export default function App() {
             }}
             onPrintPDF={() => window.print()}
             onOpenOnePlan={() => navigateToTab('oneplan')}
+            onOpenOccupationDashboard={() => navigateToTab('career-dashboard')}
             onOpenAnomalies={() => navigateToTab('anomalies')}
             onDrillToList={(preset) => {
               const nonce = (presetNonceRef.current += 1);
@@ -1474,6 +1484,25 @@ export default function App() {
               const nonce = (presetNonceRef.current += 1);
               setHouseholdDrillPreset({ ...preset, nonce });
               navigateToTab('households');
+            }}
+            onDrillToCareerPlan={(preset) => {
+              const nonce = (presetNonceRef.current += 1);
+              setCareerPlanSelectedId('');
+              setCareerDrillPreset({ ...preset, nonce });
+              navigateToTab('careerplan');
+            }}
+          />
+        ) : activeTab === 'career-dashboard' ? (
+          <OccupationIncomeDashboard
+            records={records}
+            selectedUnit={selectedUnit}
+            onSelectUnit={setSelectedUnit}
+            onBackHome={() => navigateToTab('dashboard')}
+            onCreateNew={startNewSurvey}
+            onDrillToList={(preset) => {
+              const nonce = (presetNonceRef.current += 1);
+              setListDrillPreset({ ...preset, nonce });
+              navigateToTab('list');
             }}
             onDrillToCareerPlan={(preset) => {
               const nonce = (presetNonceRef.current += 1);

@@ -20,6 +20,7 @@ import {
   TrendingUp,
   UserCheck,
   Users,
+  Wallet,
 } from 'lucide-react';
 import {
   CAREER_NEED_OPTIONS,
@@ -37,6 +38,11 @@ import {
 import { SurveyAnomaly, getRecordCompletenessAndTags } from '../utils/anomalies';
 import { buildCareerDemandSummary } from '../utils/careerDemandSummary';
 import { buildHouseholdUnits } from '../utils/householdGrouping';
+import {
+  COMMUNITY_DIORAMA_SRC,
+  OccupationBasis,
+  computeOccupationIncomeSummary,
+} from '../utils/occupationDashboardData';
 import { SadaoMapDiorama, UnitMapStat } from './SadaoMapDiorama';
 
 type DashboardDisplayMode = 'chart' | 'table';
@@ -50,6 +56,7 @@ interface DashboardViewProps {
   onExportExcel: () => void;
   onPrintPDF: () => void;
   onOpenOnePlan: () => void;
+  onOpenOccupationDashboard?: () => void;
   onOpenAnomalies: () => void;
   onDrillToList: (preset: Omit<SurveyListPreset, 'nonce'>) => void;
   onDrillToHouseholds: (preset: Omit<HouseholdReportPreset, 'nonce'>) => void;
@@ -102,12 +109,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onExportExcel,
   onPrintPDF,
   onOpenOnePlan,
+  onOpenOccupationDashboard,
   onDrillToList,
   onDrillToHouseholds,
   onDrillToCareerPlan,
 }) => {
   const [displayMode, setDisplayMode] = useState<DashboardDisplayMode>('chart');
   const [bannerImgError, setBannerImgError] = useState(false);
+  const [occPreviewBasis, setOccPreviewBasis] =
+    useState<OccupationBasis>('current');
+  const [occDioramaError, setOccDioramaError] = useState(false);
+  const [occCardImgErrors, setOccCardImgErrors] = useState<
+    Record<string, boolean>
+  >({});
 
   const allActive = useMemo(
     () => records.filter((r) => !r.deleted),
@@ -364,6 +378,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [activeRecords, allActive]
   );
 
+  const occPreview = useMemo(
+    () =>
+      computeOccupationIncomeSummary(
+        activeRecords,
+        occPreviewBasis,
+        'learner',
+        32
+      ),
+    [activeRecords, occPreviewBasis]
+  );
+
   const incompleteOnePlanCount = useMemo(() => {
     let count = 0;
     activeRecords.forEach((rec) => {
@@ -572,6 +597,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 มุมมองตารางละเอียด
               </button>
             </div>
+
+            {onOpenOccupationDashboard && (
+              <button
+                type="button"
+                onClick={onOpenOccupationDashboard}
+                className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/25 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Briefcase className="h-3 w-3" />
+                อาชีพและรายได้
+              </button>
+            )}
 
             <button
               type="button"
@@ -1284,150 +1320,324 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </section>
 
-            {/* 2B: อาชีพที่สนใจ (ชาร์จแท่ง) & ความต้องการพัฒนาอาชีพ */}
+            {/* 2B: ภาพรวมข้อมูลอาชีพและรายได้ (Isometric 3D Showcase) */}
             <section className="flex flex-col justify-between rounded-xl border border-[#DCE7DD] bg-white p-3 shadow-xs lg:col-span-5">
               <div>
-                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#ECF2EC]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#ECF2EC]">
                   <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#133C2C]">
                     <Briefcase className="h-4 w-4 text-[#2D7F5E]" />
-                    อาชีพที่สนใจ &amp; แผนพัฒนาอาชีพ
+                    ข้อมูลอาชีพและรายได้ (3 มิติ)
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onDrillToCareerPlan({
-                        mode: 'analytics',
-                        unitFilter: selectedUnit,
-                      })
-                    }
-                    className="text-[11px] font-bold text-[#1B6B4F] hover:underline cursor-pointer"
-                  >
-                    วิเคราะห์แผนอาชีพ →
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <div className="inline-flex rounded-md border border-[#CFE0D2] bg-[#FAFDF9] p-0.5 text-[10px]">
+                      <button
+                        type="button"
+                        onClick={() => setOccPreviewBasis('current')}
+                        className={`rounded px-1.5 py-0.5 font-semibold cursor-pointer ${
+                          occPreviewBasis === 'current'
+                            ? 'bg-[#1B6B4F] text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        อาชีพปัจจุบัน
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOccPreviewBasis('interested')}
+                        className={`rounded px-1.5 py-0.5 font-semibold cursor-pointer ${
+                          occPreviewBasis === 'interested'
+                            ? 'bg-[#1B6B4F] text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        สนใจพัฒนา
+                      </button>
+                    </div>
+                    {onOpenOccupationDashboard && (
+                      <button
+                        type="button"
+                        onClick={onOpenOccupationDashboard}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1B6B4F] hover:underline cursor-pointer whitespace-nowrap"
+                      >
+                        ดูหน้าเต็ม
+                        <ArrowUpRight className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                {/* Vertical Bar Chart for Survey Interested Occupations */}
-                <div className="mt-2 rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] px-2.5 py-2">
-                  <div className="flex items-center justify-between text-[10.5px] font-bold text-slate-700">
-                    <span>ประเภทอาชีพที่สนใจ (สำรวจ)</span>
-                    <span className="text-[#185A40] tabular-nums">
-                      จัดทำแผนแล้ว {careerDemand.careerPlanPersonCount} คน ({careerDemand.careerPlanHouseholdCount} ครัวเรือน)
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex h-24 items-end justify-between gap-2.5">
-                    {stats.occupationCounts.map((item) => {
-                      const barPct =
-                        item.count === 0
-                          ? 10
-                          : Math.max(18, Math.round((item.count / stats.maxOcc) * 100));
-                      return (
+                {/* Top Split: Isometric 3D Community Scene + Occupation Donut & Income */}
+                <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-12 items-stretch">
+                  {/* Compact Isometric 3D Community Diorama */}
+                  <div className="relative overflow-hidden rounded-lg border border-[#DCE7DD] bg-[#FAFDF8] sm:col-span-6">
+                    <div className="relative h-full min-h-[145px] w-full" style={{ aspectRatio: '4 / 3' }}>
+                      {!occDioramaError ? (
+                        <img
+                          src={COMMUNITY_DIORAMA_SRC}
+                          alt="ภาพจำลอง 3 มิติวิถีชีวิตและอาชีพในชุมชน"
+                          referrerPolicy="no-referrer"
+                          onError={() => setOccDioramaError(true)}
+                          className="block h-full w-full object-cover select-none"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center bg-[#EDF5EE] p-3 text-center text-xs text-[#1B6B4F]">
+                          <Briefcase className="mb-1 h-5 w-5" />
+                          <span className="font-bold">ภาพรวมอาชีพชุมชน {occPreview.total} คน</span>
+                        </div>
+                      )}
+
+                      {occPreview.categoryStats.map((stat) => (
                         <button
-                          key={item.cat}
+                          key={stat.category}
                           type="button"
                           onClick={() =>
                             onDrillToList({
                               unitFilter: selectedUnit,
-                              occFilter: item.cat,
+                              mainOccFilter:
+                                occPreviewBasis === 'current'
+                                  ? stat.category
+                                  : undefined,
+                              occFilter:
+                                occPreviewBasis === 'interested'
+                                  ? stat.category
+                                  : undefined,
                             })
                           }
-                          className="group flex flex-1 flex-col items-center cursor-pointer"
+                          title={`${stat.category}: ${stat.count} คน (${stat.pct}%)`}
+                          style={{
+                            left: stat.meta.dioramaLeft,
+                            top: stat.meta.dioramaTop,
+                          }}
+                          className="absolute -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1 rounded border border-slate-300/80 bg-white/95 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-900 shadow-xs transition-transform hover:z-20 hover:scale-105 cursor-pointer whitespace-nowrap tabular-nums"
                         >
-                          <span className="font-mono text-[10.5px] font-bold text-slate-900 tabular-nums leading-none">
-                            {item.count}
-                          </span>
-                          <div className="mt-1 flex h-14 w-full items-end">
-                            <div
-                              className="w-full rounded-t-sm transition-opacity group-hover:opacity-85"
-                              style={{
-                                height: `${barPct}%`,
-                                backgroundColor: item.color,
-                              }}
-                            />
-                          </div>
-                          <span className="mt-1 truncate text-[10px] font-semibold text-slate-700">
-                            {item.cat}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Horizontal Grouped Bars: Survey Career Support Needs */}
-                <div className="mt-2.5 rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] p-2.5">
-                  <p className="mb-1.5 text-[10.5px] font-bold text-slate-700">
-                    ความต้องการสนับสนุนหลักด้านอาชีพ (สำรวจ)
-                  </p>
-                  <div className="space-y-1.5">
-                    {stats.careerNeedCounts.map((item) => {
-                      const wPct =
-                        item.count === 0
-                          ? 4
-                          : Math.max(10, Math.round((item.count / stats.maxCareerNeed) * 100));
-                      return (
-                        <button
-                          key={item.need}
-                          type="button"
-                          onClick={() =>
-                            onDrillToList({
-                              unitFilter: selectedUnit,
-                              searchText: item.need,
-                            })
-                          }
-                          className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-[#EFF7F0] cursor-pointer"
-                        >
-                          <span className="w-32 truncate text-[10.5px] font-semibold text-slate-700">
-                            {item.need}
-                          </span>
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8F1E9]">
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${wPct}%`,
-                                backgroundColor: item.color,
-                              }}
-                            />
-                          </div>
-                          <span className="w-10 text-right font-mono text-[10.5px] font-bold text-[#185A40] tabular-nums">
-                            {item.count} คน
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Compact Career Plan Top Occupations Summary */}
-                {careerDemand.topOccupations.length > 0 && (
-                  <div className="mt-2 border-t border-[#ECF2EC] pt-2">
-                    <p className="mb-1 text-[10.5px] font-bold text-[#133C2C]">
-                      อาชีพเป้าหมายยอดนิยมจากแผนพัฒนาอาชีพ
-                    </p>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {careerDemand.topOccupations.slice(0, 4).map((item) => (
-                        <button
-                          key={`${item.category}-${item.label}`}
-                          type="button"
-                          onClick={() =>
-                            onDrillToCareerPlan({
-                              mode: 'analytics',
-                              unitFilter: selectedUnit,
-                              searchText: item.label,
-                            })
-                          }
-                          className="flex items-center justify-between gap-1.5 rounded-lg border border-[#DCE7DD] bg-[#F8FBF8] px-2 py-1 text-left text-[10px] hover:border-[#8BC499] cursor-pointer"
-                        >
-                          <span className="truncate font-semibold text-slate-800">
-                            {item.label}
-                          </span>
-                          <span className="shrink-0 font-mono font-bold text-[#185A40] tabular-nums">
-                            {item.personCount} คน
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: stat.meta.colorHex }}
+                          />
+                          <span>{stat.category}</span>
+                          <span
+                            className="font-mono font-extrabold"
+                            style={{ color: stat.meta.colorHex }}
+                          >
+                            {stat.count}
                           </span>
                         </button>
                       ))}
                     </div>
                   </div>
-                )}
+
+                  {/* Donut + Legend + Income Averages */}
+                  <div className="flex flex-col justify-between rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] p-2 sm:col-span-6">
+                    <div className="flex items-center gap-2">
+                      <div className="relative shrink-0">
+                        <svg viewBox="0 0 88 88" className="h-20 w-20 -rotate-90">
+                          <circle
+                            cx="44"
+                            cy="44"
+                            r={occPreview.donutRadius}
+                            fill="transparent"
+                            stroke="#E8F1E9"
+                            strokeWidth="13"
+                          />
+                          {occPreview.categoryStats.map(
+                            (seg) =>
+                              seg.arc > 0 && (
+                                <circle
+                                  key={seg.category}
+                                  cx="44"
+                                  cy="44"
+                                  r={occPreview.donutRadius}
+                                  fill="transparent"
+                                  stroke={seg.meta.colorHex}
+                                  strokeWidth="13"
+                                  strokeDasharray={`${seg.arc} ${occPreview.donutCirc}`}
+                                  strokeDashoffset={-seg.offset}
+                                />
+                              )
+                          )}
+                        </svg>
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                          <span className="font-mono text-sm font-extrabold text-[#123829] tabular-nums leading-none">
+                            {occPreview.total}
+                          </span>
+                          <span className="text-[8.5px] font-medium text-slate-500">
+                            คน
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-0.5 text-[10px]">
+                        {occPreview.categoryStats.map((seg) => (
+                          <button
+                            key={seg.category}
+                            type="button"
+                            onClick={() =>
+                              onDrillToList({
+                                unitFilter: selectedUnit,
+                                mainOccFilter:
+                                  occPreviewBasis === 'current'
+                                    ? seg.category
+                                    : undefined,
+                                occFilter:
+                                  occPreviewBasis === 'interested'
+                                    ? seg.category
+                                    : undefined,
+                              })
+                            }
+                            className="flex w-full items-center justify-between gap-1 rounded px-1 py-0.5 text-left hover:bg-[#EDF6EE] cursor-pointer"
+                          >
+                            <span className="flex min-w-0 items-center gap-1 text-slate-800">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-xs"
+                                style={{ backgroundColor: seg.meta.colorHex }}
+                              />
+                              <span className="truncate font-medium">
+                                {seg.category}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                              {seg.count} ({seg.pct}%)
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Real Income Summary */}
+                    <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-[#E4EEE5] pt-1.5 text-[10px] tabular-nums">
+                      <span className="flex items-center gap-1 font-semibold text-[#185A40]">
+                        <Wallet className="h-3 w-3 shrink-0" />
+                        รายได้เฉลี่ย/ด.
+                      </span>
+                      <span className="font-mono font-bold text-slate-900">
+                        ผู้เรียน {occPreview.learnerAvgIncome.toLocaleString()} ·
+                        ครัวเรือน {occPreview.householdAvgIncome.toLocaleString()} บ.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top Skill Needs Horizontal Bars */}
+                <div className="mt-2 rounded-lg border border-[#E6EFE7] bg-[#FAFDF9] px-2.5 py-2">
+                  <div className="mb-1 flex items-center justify-between text-[10.5px] font-bold text-[#133C2C]">
+                    <span>ความต้องการพัฒนาทักษะ (ข้อมูลจริง)</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onDrillToCareerPlan({
+                          mode: 'analytics',
+                          unitFilter: selectedUnit,
+                        })
+                      }
+                      className="text-[10px] font-semibold text-[#1B6B4F] hover:underline cursor-pointer"
+                    >
+                      แผนอาชีพ ({careerDemand.careerPlanPersonCount} คน) →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
+                    {occPreview.skillNeedStats.slice(0, 4).map((need) => {
+                      const NeedIcon = need.icon;
+                      const wPct =
+                        need.count === 0
+                          ? 0
+                          : Math.max(
+                              10,
+                              Math.round(
+                                (need.count / occPreview.maxSkillNeed) * 100
+                              )
+                            );
+                      return (
+                        <button
+                          key={need.id}
+                          type="button"
+                          onClick={() =>
+                            onDrillToCareerPlan({
+                              mode: 'analytics',
+                              unitFilter: selectedUnit,
+                            })
+                          }
+                          className="block w-full text-left hover:opacity-85 cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between gap-1 text-[10px]">
+                            <span className="flex min-w-0 items-center gap-1 font-semibold text-slate-700">
+                              <NeedIcon className={`h-3 w-3 shrink-0 ${need.iconText}`} />
+                              <span className="truncate">{need.label}</span>
+                            </span>
+                            <span className="shrink-0 font-mono font-bold text-slate-900 tabular-nums">
+                              {need.count} ({need.pct}%)
+                            </span>
+                          </div>
+                          <div className={`mt-0.5 h-1.5 w-full overflow-hidden rounded-full ${need.trackBg}`}>
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${wPct}%`,
+                                backgroundColor: need.color,
+                              }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* 5 Mini Isometric Occupation Thumbnails */}
+              <div className="mt-2 grid grid-cols-5 gap-1.5">
+                {occPreview.categoryStats.map((item) => {
+                  const Icon = item.meta.icon;
+                  const broken = Boolean(occCardImgErrors[item.category]);
+                  return (
+                    <button
+                      key={item.category}
+                      type="button"
+                      onClick={() =>
+                        onDrillToList({
+                          unitFilter: selectedUnit,
+                          mainOccFilter:
+                            occPreviewBasis === 'current'
+                              ? item.category
+                              : undefined,
+                          occFilter:
+                            occPreviewBasis === 'interested'
+                              ? item.category
+                              : undefined,
+                        })
+                      }
+                      className={`group overflow-hidden rounded-lg border text-left transition-transform hover:-translate-y-0.5 cursor-pointer ${item.meta.cardBg} ${item.meta.cardBorder}`}
+                    >
+                      <div className="relative w-full bg-white" style={{ aspectRatio: '16 / 9' }}>
+                        {!broken ? (
+                          <img
+                            src={item.meta.imageSrc}
+                            alt={item.meta.imageAlt}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setOccCardImgErrors((prev) => ({
+                                ...prev,
+                                [item.category]: true,
+                              }))
+                            }
+                            className="block h-full w-full object-cover select-none"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-slate-100">
+                            <Icon className={`h-4 w-4 ${item.meta.accentText}`} />
+                          </div>
+                        )}
+                      </div>
+                      <div className="px-1.5 py-1">
+                        <p className={`truncate text-[9.5px] font-bold ${item.meta.accentText}`}>
+                          {item.category}
+                        </p>
+                        <p className="truncate font-mono text-[9.5px] font-bold text-slate-900 tabular-nums">
+                          {item.count} คน ({item.pct}%)
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           </div>

@@ -103,6 +103,7 @@ export interface SurveyListPreset {
   readinessFilter?: ReadinessLevel | 'ทั้งหมด';
   vulnFilter?: string;
   occFilter?: string;
+  mainOccFilter?: OccupationCategory | 'ทั้งหมด';
   genderFilter?: 'ทั้งหมด' | 'ชาย' | 'หญิง' | 'ไม่ระบุ';
   ageGroupFilter?: 'ทั้งหมด' | '15-24' | '25-59' | '60+';
   onlyAnomalies?: boolean;
