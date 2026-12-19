@@ -282,7 +282,7 @@ export const OccupationIncomeDashboard: React.FC<
                         left: stat.meta.dioramaLeft,
                         top: stat.meta.dioramaTop,
                       }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1.5 rounded-lg border bg-white/95 px-2 py-1 text-left shadow-sm backdrop-blur-xs transition-transform duration-150 hover:z-20 hover:scale-105 cursor-pointer whitespace-nowrap ${
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 flex items-center gap-1.5 rounded-lg border bg-white/95 px-2 py-1 text-left shadow-sm transition-transform duration-150 hover:z-20 hover:scale-105 cursor-pointer whitespace-nowrap ${
                         isActive
                           ? 'z-20 scale-105 border-slate-900 ring-2 ring-[#1B6B4F]/40'
                           : 'border-slate-300/80'

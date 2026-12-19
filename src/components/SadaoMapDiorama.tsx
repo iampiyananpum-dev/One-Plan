@@ -101,6 +101,7 @@ export const SadaoMapDiorama: React.FC<SadaoMapDioramaProps> = ({
               src="/assets/aistudio/Sadao_District_3D_Map_Diorama_c941d4f1.png"
               alt="แผนที่จำลอง 3 มิติ พื้นที่ดำเนินงาน 4 แห่ง อำเภอสะเดา จังหวัดสงขลา"
               referrerPolicy="no-referrer"
+              decoding="async"
               onError={() => setImgError(true)}
               className="block h-full w-full object-fill select-none"
             />
@@ -129,7 +130,7 @@ export const SadaoMapDiorama: React.FC<SadaoMapDioramaProps> = ({
                 onBlur={() => setHoveredUnit(null)}
                 style={{ left: cfg.left, top: cfg.top }}
                 title={`${stat.unit}: ${stat.count} คน (${stat.pct}%) · ด้อยโอกาส ${stat.generalCount} · ทุน กสศ. ${stat.eefCount} — คลิกเพื่อดูรายชื่อ`}
-                className={`group absolute -translate-x-1/2 z-10 cursor-pointer rounded-lg border bg-white/95 px-1.5 py-1 text-left shadow-md backdrop-blur-xs transition-all duration-150 hover:z-30 hover:scale-105 ${
+                className={`group absolute -translate-x-1/2 z-10 cursor-pointer rounded-lg border bg-white/95 px-1.5 py-1 text-left shadow-md transition-transform duration-150 hover:z-30 hover:scale-105 ${
                   cfg.ringClass
                 } ${
                   isSelected

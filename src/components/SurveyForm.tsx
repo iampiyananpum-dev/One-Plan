@@ -1078,7 +1078,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
                       alt={`ภาพถ่ายผู้ร่วมเรียนรู้ ${form.fullName || ''}`}
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-slate-950/70 px-1.5 py-1 backdrop-blur-xs">
+                    <div className="absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-slate-950/75 px-1.5 py-1">
                       <button
                         type="button"
                         onClick={() => photoInputRef.current?.click()}
@@ -1127,7 +1127,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
 
           {/* Center-Left: Respondent Identity Summary Card */}
           <div className="flex min-w-[220px] flex-1 flex-col justify-between gap-2">
-            <div className="rounded-xl bg-white/25 px-3.5 py-2 backdrop-blur-xs border border-white/30">
+            <div className="rounded-xl bg-white/25 px-3.5 py-2 border border-white/30">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="truncate text-sm sm:text-base font-bold text-white">
                   {displayPrefix} {form.fullName.trim() || 'ผู้ร่วมเรียนรู้ (ยังไม่ได้ระบุชื่อ-สกุล)'}
@@ -1138,7 +1138,7 @@ export const SurveyForm: React.FC<SurveyFormProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 rounded-xl bg-white/20 px-3.5 py-2.5 backdrop-blur-xs border border-white/30 flex flex-col justify-center space-y-1.5 text-xs text-white">
+            <div className="flex-1 rounded-xl bg-white/20 px-3.5 py-2.5 border border-white/30 flex flex-col justify-center space-y-1.5 text-xs text-white">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                 <span className="font-semibold">
                   {form.operationalUnit}

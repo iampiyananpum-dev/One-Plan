@@ -976,35 +976,13 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F4F7F3] print:bg-none print:bg-white text-slate-900 flex flex-col">
       {/* Primary Top Bar Contract: EEF Brand — Clean Actions */}
-      <header className="sticky top-0 z-30 border-b border-[#DCE7DD] bg-[#FBFDF9]/95 backdrop-blur-xs no-print">
+      <header className="sticky top-0 z-30 border-b border-[#DCE7DD] bg-[#FBFDF9] no-print">
         <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
           <button
             type="button"
             onClick={() => navigateToTab('dashboard')}
             className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {/* EEF Botanical Leaf-Loop Emblem */}
-            <svg
-              viewBox="0 0 44 28"
-              className="h-7 w-11 shrink-0"
-              aria-hidden="true"
-            >
-              <path
-                d="M11 22C6 22 3 18 3 13C3 8 8 5 13 8C17 10.5 19 16 22 20C25 16 27 10.5 31 8C36 5 41 8 41 13C41 18 38 22 33 22C28 22 25 18 22 14C19 18 16 22 11 22Z"
-                fill="none"
-                stroke="#2E8B57"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M15 7C17 3.5 21 2.5 22 6C23 2.5 27 3.5 29 7"
-                fill="none"
-                stroke="#4CA873"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-            </svg>
             <span className="text-xl font-bold tracking-tight text-[#1E6B4B]">
               กสศ.
             </span>
@@ -1155,30 +1133,9 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Subtle Botanical Sidebar Footer */}
+          {/* Clean Sidebar Footer */}
           <div className="mt-6 rounded-xl border border-[#DCE7DD] bg-[#F3F8F3] p-3.5 text-center">
-            <svg
-              viewBox="0 0 80 32"
-              className="mx-auto h-7 w-16 text-[#3E8E63]"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 24C22 10 38 14 40 24C42 14 58 10 68 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-              <path
-                d="M28 16C26 9 32 5 38 10C34 14 31 15 28 16Z"
-                fill="#A8D5BA"
-              />
-              <path
-                d="M52 16C54 9 48 5 42 10C46 14 49 15 52 16Z"
-                fill="#7EC199"
-              />
-            </svg>
-            <p className="mt-1.5 text-xs font-semibold text-[#1E6B4B]">
+            <p className="text-xs font-semibold text-[#1E6B4B]">
               เรียนรู้ เติบโต ไปด้วยกัน
             </p>
             <p className="mt-0.5 text-[11px] text-slate-600">
@@ -1530,6 +1487,10 @@ export default function App() {
             onOpenLinkModal={(learnerId) =>
               setLinkModalState({ open: true, learnerId })
             }
+            onOpenHouseholds={() => {
+              setHouseholdDrillPreset(null);
+              navigateToTab('households');
+            }}
             onExportExcel={(filtered) => exportSurveysToExcel(filtered)}
           />
         ) : activeTab === 'households' ? (
